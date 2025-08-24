@@ -4,36 +4,36 @@ The Systems section covers cross-cutting concerns that enable and support app fe
 
 ## Data
 
-- [[Systems - Data - Modeling]]
-- [[Systems - Data - Persistence]]
-- [[Systems - Data - Storage]]
+- [[modeling]]
+- [[persistence]]
+- [[storage]]
 - Models
-  - [[Systems - Data - Model - Game]]
-  - [[Systems - Data - Model - Game Summary]]
-  - [[Systems - Data - Model - Game Type Preset]]
-  - [[Systems - Data - Model - Game Variation]]
-  - [[Systems - Data - Model - Player Profile]]
-  - [[Systems - Data - Model - Team Profile]]
-  - [[Systems - Data - Model - Value and DTOs]]
+  - [[model-Game]]
+  - [[model-GameSummary]]
+  - [[model-GameTypePreset]]
+  - [[model-GameVariation]]
+  - [[model-PlayerProfile]]
+  - [[model-TeamProfile]]
+  - [[model-ValueAndDTOs]]
 
 ## Observability
 
-- [[Systems - Observability - Logging]]
-- [[Systems - Observability - Error and Telemetry]]
-- [[Systems - Observability - Testing and Performance]]
-- [[Systems - Observability - Validation Baseline]]
+- [[logging]]
+- [[error-and-telemetry]]
+- [[testing-and-performance]]
+- [[validation-baseline]]
 
 ## Runtime
 
-- [[Systems - Runtime - State Management]]
-- [[Systems - Runtime - Sync]]
-- [[Systems - Runtime - watchOS Runtime Rules]]
+- [[state-management]]
+- [[sync]]
+- [[watchos-runtime-rules]]
 
 ## UX
 
-- [[Systems - UX - Design System]]
-- [[Systems - UX - Navigation]]
-- [[Systems - UX - Haptics]]
-- [[Systems - UX - Deep Linking]]
-- [[Systems - UX - Previews]]
-- [[Systems - UX - View Architecture]]
+- [[design-system]]
+- [[navigation]]
+- [[haptics]]
+- [[deep-linking]]
+- [[previews]]
+- [[view-architecture]]

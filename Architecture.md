@@ -4,8 +4,8 @@ The Architecture section describes the system’s high-level design, platform gu
 
 ## Key topics
 
-- [[Architecture - Overview]]
-- [[Architecture - App Startup]]
-- [[Architecture - Shared Core]]
-- [[Architecture - iOS]]
-- [[Architecture - watchOS]]
+- [[overview]]
+- [[app-startup]]
+- [[shared-core]]
+- [[iOS]]
+- [[watchOS]]

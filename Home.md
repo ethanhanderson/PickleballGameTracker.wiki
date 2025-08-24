@@ -14,4 +14,4 @@ Welcome to the documentation for the Pickleball Game Tracker. This wiki explains
 - Features entry: [[Features]]
 - Systems entry: [[Systems]]
 
-If you want a quick product-wide overview, read: [[Architecture - Overview]]
+If you want a quick product-wide overview, read: [[overview]]
