@@ -2,57 +2,57 @@
 
 ## Navigation
 
-- **Home**: [Home](Home.md)
-- **Glossary**: [Glossary](architecture/glossary.md)
+- **Home**: [[Home]]
+- **Glossary**: [[Architecture - Glossary]]
 
 ## Architecture
 
-- [Overview](architecture/overview.md)
-- [App Startup](architecture/app-startup.md)
-- [Shared Core](architecture/shared-core.md)
-- [iOS](architecture/iOS.md)
-- [watchOS](architecture/watchOS.md)
+- [[Architecture - Overview]]
+- [[Architecture - App Startup]]
+- [[Architecture - Shared Core]]
+- [[Architecture - iOS]]
+- [[Architecture - watchOS]]
 
 ## Features
 
-- [Games](features/games.md)
-- [Active Game](features/active-game.md)
-- [Game Type Creation](features/game-type-creation.md)
-- [Variations](features/variations.md)
-- [Player & Team Management](features/player-team-management.md)
-- [Search](features/search.md)
-- [History](features/history.md)
-- [Completed Game View](features/completed-game-view.md)
-- [Statistics](features/statistics.md)
-- [Author Profiles](features/author-profiles.md)
+- [[Features - Games]]
+- [[Features - Active Game]]
+- [[Features - Game Type Creation]]
+- [[Features - Variations]]
+- [[Features - Player & Team Management]]
+- [[Features - Search]]
+- [[Features - History]]
+- [[Features - Completed Game View]]
+- [[Features - Statistics]]
+- [[Features - Author Profiles]]
 
 ## Systems
 
 - **Data**
-  - [Modeling](systems/data/modeling.md)
-  - [Persistence](systems/data/persistence.md)
-  - [Storage](systems/data/storage.md)
+  - [[Systems - Data - Modeling]]
+  - [[Systems - Data - Persistence]]
+  - [[Systems - Data - Storage]]
   - Models
-    - [Game](systems/data/model-Game.md)
-    - [Game Summary](systems/data/model-GameSummary.md)
-    - [Game Type Preset](systems/data/model-GameTypePreset.md)
-    - [Game Variation](systems/data/model-GameVariation.md)
-    - [Player Profile](systems/data/model-PlayerProfile.md)
-    - [Team Profile](systems/data/model-TeamProfile.md)
-    - [Value and DTOs](systems/data/model-ValueAndDTOs.md)
+    - [[Systems - Data - Model - Game]]
+    - [[Systems - Data - Model - Game Summary]]
+    - [[Systems - Data - Model - Game Type Preset]]
+    - [[Systems - Data - Model - Game Variation]]
+    - [[Systems - Data - Model - Player Profile]]
+    - [[Systems - Data - Model - Team Profile]]
+    - [[Systems - Data - Model - Value and DTOs]]
 - **Observability**
-  - [Logging](systems/observability/logging.md)
-  - [Error and Telemetry](systems/observability/error-and-telemetry.md)
-  - [Testing and Performance](systems/observability/testing-and-performance.md)
-  - [Validation Baseline](systems/observability/validation-baseline.md)
+  - [[Systems - Observability - Logging]]
+  - [[Systems - Observability - Error and Telemetry]]
+  - [[Systems - Observability - Testing and Performance]]
+  - [[Systems - Observability - Validation Baseline]]
 - **Runtime**
-  - [State Management](systems/runtime/state-management.md)
-  - [Sync](systems/runtime/sync.md)
-  - [watchOS Runtime Rules](systems/runtime/watchos-runtime-rules.md)
+  - [[Systems - Runtime - State Management]]
+  - [[Systems - Runtime - Sync]]
+  - [[Systems - Runtime - watchOS Runtime Rules]]
 - **UX**
-  - [Design System](systems/ux/design-system.md)
-  - [Navigation](systems/ux/navigation.md)
-  - [Haptics](systems/ux/haptics.md)
-  - [Deep Linking](systems/ux/deep-linking.md)
-  - [Previews](systems/ux/previews.md)
-  - [View Architecture](systems/ux/view-architecture.md)
+  - [[Systems - UX - Design System]]
+  - [[Systems - UX - Navigation]]
+  - [[Systems - UX - Haptics]]
+  - [[Systems - UX - Deep Linking]]
+  - [[Systems - UX - Previews]]
+  - [[Systems - UX - View Architecture]]

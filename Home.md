@@ -4,14 +4,14 @@ Welcome to the documentation for the Pickleball Game Tracker. This wiki explains
 
 ## How this wiki is organized
 
-- **Architecture**: Platform notes and technical design foundations, including app startup, shared core concepts, and platform specifics.
-- **Features**: End-to-end specs and behaviors for user-facing capabilities like games, history, and statistics.
-- **Systems**: Cross-cutting concerns and subsystems such as data modeling, observability, runtime, and UX foundations.
+- **Architecture**: Platform notes and technical design foundations, including app startup, shared core concepts, and platform specifics. See [[Architecture]].
+- **Features**: End-to-end specs and behaviors for user-facing capabilities like games, history, and statistics. See [[Features]].
+- **Systems**: Cross-cutting concerns and subsystems such as data modeling, observability, runtime, and UX foundations. See [[Systems]].
 
 ## Start here
 
-- Architecture entry: [architecture/README](architecture/README.md)
-- Features entry: [features/README](features/README.md)
-- Systems entry: [systems/README](systems/README.md)
+- Architecture entry: [[Architecture]]
+- Features entry: [[Features]]
+- Systems entry: [[Systems]]
 
-If you want a quick product-wide overview, read: [[overview]]
+If you want a quick product-wide overview, read: [[Architecture - Overview]]

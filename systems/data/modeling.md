@@ -36,14 +36,14 @@
 ## Model Catalog (v0.3)
 
 - SwiftData models:
-  - [`Game`](../../systems/data/model-Game.md)
-  - [`GameSummary`](../../systems/data/model-GameSummary.md)
-  - [`GameVariation`](../../systems/data/model-GameVariation.md)
-  - [`GameTypePreset`](../../systems/data/model-GameTypePreset.md)
-  - [`PlayerProfile`](../../systems/data/model-PlayerProfile.md)
-  - [`TeamProfile`](../../systems/data/model-TeamProfile.md)
+  - [[Systems - Data - Model - Game]]
+  - [[Systems - Data - Model - Game Summary]]
+  - [[Systems - Data - Model - Game Variation]]
+  - [[Systems - Data - Model - Game Type Preset]]
+  - [[Systems - Data - Model - Player Profile]]
+  - [[Systems - Data - Model - Team Profile]]
 - Value and DTO types:
-  - [`Value and DTO Types`](../../systems/data/model-ValueAndDTOs.md)
+  - [[Systems - Data - Model - Value and DTOs]]
 
 ## Deterministic Commands
 
