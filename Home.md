@@ -10,8 +10,8 @@ Welcome to the documentation for the Pickleball Game Tracker. This wiki explains
 
 ## Start here
 
-- Architecture entry: [architecture/README](architecture/README)
-- Features entry: [features/README](features/README)
-- Systems entry: [systems/README](systems/README)
+- Architecture entry: [architecture/README](architecture/README.md)
+- Features entry: [features/README](features/README.md)
+- Systems entry: [systems/README](systems/README.md)
 
-If you want a quick product-wide overview, read: [architecture/overview](architecture/overview)
+If you want a quick product-wide overview, read: [architecture/overview](architecture/overview.md)

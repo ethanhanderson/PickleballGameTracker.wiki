@@ -4,13 +4,13 @@ The Features section documents user-facing capabilities and their flows. Use the
 
 ## Feature index
 
-- [Games](features/games)
-- [Active Game](features/active-game)
-- [Game Type Creation](features/game-type-creation)
-- [Variations](features/variations)
-- [Player & Team Management](features/player-team-management)
-- [Search](features/search)
-- [History](features/history)
-- [Completed Game View](features/completed-game-view)
-- [Statistics](features/statistics)
-- [Author Profiles](features/author-profiles)
+- [Games](features/games.md)
+- [Active Game](features/active-game.md)
+- [Game Type Creation](features/game-type-creation.md)
+- [Variations](features/variations.md)
+- [Player & Team Management](features/player-team-management.md)
+- [Search](features/search.md)
+- [History](features/history.md)
+- [Completed Game View](features/completed-game-view.md)
+- [Statistics](features/statistics.md)
+- [Author Profiles](features/author-profiles.md)
