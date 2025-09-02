@@ -23,7 +23,8 @@
 - **Layer**: presentation with data from `SwiftDataGameManager`/`SwiftDataStorage`
 - **Entry points**: `GameHistoryView`
 - **Dependencies**: `SharedGameCore`, `DesignSystem`
-- **Data flow**: UI → paginated fetch via manager/storage → display grouped list with infinite loading (30‑day local retention; older games fetched from database) → navigate to Completed Game detail
+- **Data flow (current v0.3)**: UI reads completed games using a simple `@Query` sorted by `lastModified` (descending). Archived games are excluded by default.
+- **Deferred (planned v0.6)**: Manager-backed paginated fetch with infinite loading and 30‑day local retention; older games fetched from the database on demand.
 
 ## Responsibilities
 
@@ -48,7 +49,7 @@
 
 - **Models**: `Game`
 - **Container**: Provided at app root
-- **Storage (v0.3)**: Fetch via `SwiftDataStorage` or manager abstractions; History excludes archived games by default. A dedicated Archive screen is accessible from the toolbar to view archived games.
+- **Storage (current v0.3)**: Simple `@Query` fetch; History excludes archived games by default. A dedicated Archive screen is accessible from the toolbar to view archived games.
 - **Deferred (v0.6)**: Lazy/infinite loading and 30‑day local retention with on‑demand fetch from the database (cloud sync).
 
 ## State & Concurrency

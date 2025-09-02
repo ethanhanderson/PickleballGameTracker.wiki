@@ -14,8 +14,8 @@
 
 - **Audience**: engineers, testers, designers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-14
-- **Status**: current
+- **Last updated**: 2025-08-15
+- **Status**: partial (v0.3 baseline in code; some sections scaffolded)
 - **Version**: v0.3
 
 ## Architecture Context
@@ -41,9 +41,9 @@
 
 ### Code anchors
 
-- `Pickleball Score Tracking/Features/History/Screens/CompletedGameDetailView.swift` — detail view (Statistics deep-link action, notes editor, share, archive/restore, delete)
-- `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataGameManager.swift` — archive/restore/delete methods
-- `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataStorage.swift` — queries exclude archived games; search excludes archived
+- `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/Screens/CompletedGameDetailView.swift` — detail view (Statistics deep-link action, notes editor, share, archive/restore, delete)
+- `PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataGameManager.swift` — archive/restore/delete methods
+- `PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataStorage.swift` — queries exclude archived games; search excludes archived
 
 ### Actions (v0.3)
 
@@ -61,8 +61,8 @@
 
 ## Structure & Key Types
 
-- **Primary types**: `CompletedGameDetailView`, `ShareLink` usage, `SwiftDataGameManager` archive/restore/delete
-- **File locations**: iOS views under `Pickleball Score Tracking/Features/History/*`; core models in shared package
+- **Primary types**: `CompletedGameDetailView`, `SwiftDataGameManager` archive/restore/delete
+- **File locations**: iOS views under `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/*`; core models/services in `PickleballGameTrackerCorePackage/Sources/Core/*`
 - **Initialization**: Navigated from `GameHistoryView` card tap
 
 ## Platform Sections (use as needed)
@@ -72,9 +72,9 @@
 
 ## Data & Persistence
 
-- **Models**: Completed `Game` with `isArchived` flag and `notes` text; simple metrics persisted during play
-- **Container**: Standard app container; history offloaded after 30 days; fetch older games from database on demand
-- **Storage**: Archive instead of delete players; maintain referential integrity
+- **Models**: Completed `Game` with `isArchived` flag and (planned) `notes` support; simple metrics persisted during play
+- **Container**: Standard app container
+- **Storage**: Archive instead of delete players; maintain referential integrity; offloading and cloud fetch are planned, not implemented
 
 ## State & Concurrency
 
@@ -113,16 +113,16 @@
 ## References
 
 - **Code**:
-  - Pickleball Score Tracking/Features/History/Screens/CompletedGameDetailView.swift
-  - SharedGameCore/Sources/SharedGameCore/Services/SwiftDataStorage.swift
-  - SharedGameCore/Sources/SharedGameCore/Services/SwiftDataGameManager.swift
+  - PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/Screens/CompletedGameDetailView.swift
+  - PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataStorage.swift
+  - PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataGameManager.swift
 - **Related docs**: `docs/features/history.md`, `docs/features/statistics.md`, `docs/systems/data/persistence.md`, `docs/systems/ux/deep-linking.md`
 
 ## Code path anchors
 
-- `Pickleball Score Tracking/Features/History/Screens/CompletedGameDetailView.swift`
-- `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataStorage.swift`
-- `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataGameManager.swift`
+- `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/Screens/CompletedGameDetailView.swift`
+- `PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataStorage.swift`
+- `PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataGameManager.swift`
 
 ## Starter queries
 

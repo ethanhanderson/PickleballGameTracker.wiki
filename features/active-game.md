@@ -14,9 +14,9 @@
 
 - **Audience**: engineers, testers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
-- **Status**: draft
-- **Version**: v0.3 baseline
+- **Last updated**: 2025-01-11
+- **Status**: updated
+- **Version**: v0.4 modernized
 
 ## Architecture Context
 
@@ -37,10 +37,11 @@
 
 - **Primary types**:
   - iOS: `ActiveGameView`, components (`ActiveGameToolbar`, `TeamScoreCard`, `ServeBezel`, `TimerCard`, `ScoreControlsGrid`)
-  - watchOS: `WatchActiveGameView`, `WatchActiveGameSettingsView`
+  - watchOS: `WatchActiveGameView`, `WatchActiveGameSettingsView`, `ScoreControlsView`
   - Core: `ActiveGameStateManager`, `SwiftDataGameManager`
-- **File locations**: iOS `Views/Components/Game/ActiveGame/*`, iOS core `Views/Core/Game/ActiveGame/*`, watchOS `Watch App/Views/*`, core services under `SharedGameCore/Services/*`
+- **File locations**: iOS `Views/Components/Game/ActiveGame/*`, iOS core `Views/Core/Game/ActiveGame/*`, watchOS `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/*`, core services under `PickleballGameTrackerCorePackage/Sources/Core/Services/*`
 - **Initialization**: Managers configured in iOS `AppNavigationView` and used by active game views; watchOS uses `ActiveGameStateManager.shared`
+- **Modern APIs**: watchOS currently uses WatchKit haptics; planned migration to SwiftUI `SensoryFeedback`
 
 ## Platform Sections (use as needed)
 
@@ -70,7 +71,7 @@
 
 - **Logging**: Events for actions (start/pause/reset/end, score changes)
 - **Sync**: `ActiveGameSyncService` awareness via state manager
-- **Haptics**: Feedback on scoring and key actions via `HapticFeedbackService`
+- **Haptics**: Feedback on scoring and key actions via SwiftUI `SensoryFeedback` API (watchOS) and `HapticFeedbackService` (iOS)
 
 ## Error Handling
 
@@ -99,9 +100,10 @@
 
 ### Code anchors
 
-- `SharedGameCore/Services/SwiftDataGameManager.swift` — enforcement/typed errors
-- `SharedGameCore/Models/Game.swift` — rotation/side switching calculation
+- `PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataGameManager.swift` — enforcement/typed errors
+- `PickleballGameTrackerCorePackage/Sources/Core/Models/Game.swift` — rotation/side switching calculation
 - iOS/watchOS Active Game views — display-only; actions delegate to managers and surface errors
+- watchOS haptic feedback — implemented using SwiftUI `SensoryFeedback` with state triggers
 
 ### Validation checklist (enforcement)
 
@@ -111,14 +113,15 @@
 
 ## References
 
-- **Code**: iOS `Views/Components/Game/ActiveGame/*`, iOS `Views/Core/Game/ActiveGame/*`, watchOS `Watch App/Views/*`, core services in `SharedGameCore/Services/*`
+- **Code**: iOS `Views/Components/Game/ActiveGame/*`, iOS `Views/Core/Game/ActiveGame/*`, watchOS `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/*`, core services in `PickleballGameTrackerCorePackage/Sources/Core/Services/*`
 - **Related docs**: `docs/features/games.md`, `docs/systems/runtime/state-management.md`
+- **Apple Documentation**: [SensoryFeedback](https://developer.apple.com/documentation/swiftui/sensoryfeedback)
 
 ## Code path anchors
 
-- `Pickleball Score Tracking/Views/Core/Game/ActiveGame/ActiveGameView.swift`
-- `Pickleball Score Tracking/Views/Components/Game/ActiveGame/ServeBezel.swift`
-- `SharedGameCore/Sources/SharedGameCore/Services/ActiveGameStateManager.swift`
+- `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/ActiveGame/Views/ActiveGameView.swift`
+- `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/ActiveGame/Views/Components/ServeBezel.swift`
+- `PickleballGameTrackerCorePackage/Sources/Core/Services/ActiveGameStateManager.swift`
 
 ## Starter queries
 

@@ -7,41 +7,80 @@
 ## Summary
 
 - **Purpose**: Document how haptic feedback is provided across platforms.
-- **Scope**: `HapticFeedbackService` usage; excludes custom per-feature effects.
-- **Outcome**: Readers can trigger appropriate feedback consistently.
+- **Scope**: Current service-based approach on iOS; watchOS current state and planned migration; excludes custom per-feature effects.
+- **Outcome**: Readers can trigger appropriate feedback consistently and understand the migration path.
 
 ## Audience & Owners
 
 - **Audience**: engineers, testers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
-- **Status**: draft
-- **Version**: v0.3 baseline
+- **Last updated**: 2025-01-11
+- **Status**: updated
+- **Version**: v0.4 modernized
 
 ## Architecture Context
 
 - **Layer**: cross-cutting UI service
-- **Entry points**: `HapticFeedbackService`
-- **Dependencies**: SwiftUI, platform feedback APIs
-- **Data flow**: Views call service on user actions
+- **Entry points**: iOS via `HapticFeedbackService` (UIKit generators); watchOS currently via WatchKit in core service; planned migration to SwiftUI `SensoryFeedback`
+- **Dependencies**: SwiftUI, UIKit (iOS), WatchKit (watchOS current), platform feedback APIs
+- **Data flow**:
+  - iOS: Views invoke `HapticFeedbackService` methods (e.g., `scoreAction()`, `timerToggle()`).
+  - watchOS (current): Core service calls WatchKit haptics. Planned: views use `.sensoryFeedback()` with state-driven triggers.
 
 ## Responsibilities
 
 - **Core responsibilities**:
   - Provide lightweight, platform-aware haptic feedback
-  - Standardize which actions produce feedback
+  - Standardize which actions produce feedback across iOS and watchOS
+  - Prepare for declarative SwiftUI feedback on all platforms
 - **Non-goals**:
   - Complex feedback scheduling or audio integration
+  - Maintaining duplicate service implementations across packages (to be consolidated)
 
 ## Structure & Key Types
 
-- **Primary types**: `HapticFeedbackService`
-- **File locations**: `SharedGameCore/Sources/SharedGameCore/Services/HapticFeedbackService.swift`
-- **Initialization**: Static/shared usage where convenient
+- **Primary types**:
+  - iOS: `HapticFeedbackService` (service using UIKit generators)
+  - watchOS (current): Core `HapticFeedbackService` using WatchKit
+  - Planned: SwiftUI `SensoryFeedback` and `.sensoryFeedback()` modifier
+- **File locations**:
+  - iOS service in `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Core/Services/HapticFeedbackService.swift`
+  - Core service in `PickleballGameTrackerCorePackage/Sources/Core/Platform/Haptics/HapticFeedbackService.swift`
+- **Initialization**: Services are singletons; no explicit init required in views
 
-## Platform Sections (use as needed)
+## Platform Sections
 
-- **iOS/watchOS**: Map actions to appropriate feedback types per platform
+### Implementation Pattern
+
+- **Current (iOS)**: Imperative calls into `HapticFeedbackService` from interaction points (buttons, state changes)
+- **Current (watchOS)**: Core service triggers WatchKit haptics
+- **Planned (all platforms)**: Use `@State` triggers with `.sensoryFeedback()` for declarative, state-driven feedback
+
+### Feedback Mapping
+
+- **Score increment**: medium impact (iOS service)
+- **Serve change / minor state**: light impact
+- **Timer toggle**: medium impact
+- **Game complete**: success notification
+- **Errors**: error notification
+
+### Example Usage Patterns
+
+```swift
+// iOS: Imperative service-based
+Button("Score") {
+  // ... scoring logic ...
+  HapticFeedbackService.shared.scoreAction()
+}
+```
+
+```swift
+// Planned declarative approach (both platforms)
+@State private var scoreTrigger = false
+
+Button("Score") { scoreTrigger.toggle() }
+.sensoryFeedback(.impact(weight: .light), trigger: scoreTrigger)
+```
 
 ## Data & Persistence
 
@@ -57,16 +96,17 @@
 
 ## Navigation & UI
 
-- **Patterns**: Trigger on score increment, start/pause, and completion
+- **Patterns**: Trigger on score increment, start/pause, completion, and navigation actions
 - **Destinations**: N/A
-- **Components**: Integrated with interactive controls
+- **Components**: Integrated with interactive controls using callback pattern for component communication
 - **Design System**: Complements visual tokens; not a replacement
+- **Modern API**: Uses SwiftUI `SensoryFeedback` instead of legacy WatchKit APIs
 
 ## Systems Integration
 
 - **Logging**: Optional logs on trigger for debugging
 - **Sync**: N/A
-- **Haptics**: This document
+- **Haptics**: Consolidate to a single service or fully migrate to declarative triggers
 
 ## Error Handling
 
@@ -80,12 +120,14 @@
 
 ## Open Questions & Future Work
 
-- **Gaps**: Fine-grained feedback mapping per action
-- **Planned extensions**: User settings for feedback intensity
+- **Recent updates**: Introduced iOS service and core service; duplication exists
+- **Gaps**: Fine-grained feedback mapping per action, user settings integration
+- **Planned extensions**: Consolidate duplicate services; migrate watchOS to SwiftUI `SensoryFeedback`; add user settings for feedback intensity/customization
 
 ## References
 
-- **Code**: `SharedGameCore/Services/HapticFeedbackService.swift`
+- **Code**: Integrated directly into SwiftUI views using `SensoryFeedback` and `.sensoryFeedback()` modifier
+- **Apple Documentation**: [SensoryFeedback](https://developer.apple.com/documentation/swiftui/sensoryfeedback), [View.sensoryFeedback(\_:trigger:condition:)](<https://developer.apple.com/documentation/swiftui/view/sensoryfeedback(_:trigger:condition:)>)
 - **Related docs**: `docs/features/active-game.md`
 
 ---
@@ -94,8 +136,6 @@
 
 - **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
 - **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `@Observable`/`@Bindable` where applicable
 - **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, concurrency, and core UI behaviors covered
+- **Consistency**: Either one consolidated service or declarative triggers across platforms
+- **Tests**: Invocation points validated; device-specific feedback not asserted in CI

@@ -32,20 +32,53 @@
   - Teams: named collections of players (any length), optional avatar/icon/metadata; suggest recent compatible game types
   - Presets: bind players/teams to a specific game type; editable and local to user
   - WatchOS: compose teams from existing players; start from preset or pick players/teams
-  - Duplicates & archival: merge/ignore duplicate players; archive players tied to history instead of hard-delete
+  - Duplicates & archival: merge/ignore duplicate players; archive players/teams tied to history instead of hard-delete
 - **Non-goals**:
-  - Public sharing of players/teams (local to user)
   - Complex roster permissions
+
+## Player & Team Sharing (v0.6 planned)
+
+- **Purpose**: Enable users to share player profiles and teams with other app users via shareable links, similar to sharing contacts.
+- **Scope**: iOS share button in identity detail views; link generation and deep linking to recipient's installed app.
+- **Outcome**: Easy sharing of players/teams between users' devices with deep linking support.
+
+### Sharing Flow
+
+- **Entry point**: Share button (system share icon) in `RosterIdentityDetailView` toolbar
+- **Link generation**: Creates shareable universal/app scheme link: `https://matchtally.app/player/{playerId}` or `https://matchtally.app/team/{teamId}`
+- **Recipient experience**: Link opens recipient's app directly to the shared player/team detail view (deep linking)
+- **Fallback**: If app not installed, universal link opens web fallback (planned for v0.6)
+
+### Link Format & Security
+
+- **Universal link**: `https://matchtally.app/player/{playerId}` → Player detail
+- **App scheme**: `matchtally://player/{playerId}` → Player detail (same for teams)
+- **Team link**: `https://matchtally.app/team/{teamId}` → Team detail
+- **Privacy**: Links contain only IDs; recipient must have app installed to view content
+- **Security**: No sensitive data in URLs; content access controlled by local app permissions
+
+### UI Integration (v0.3)
+
+- **Share button**: Added to `RosterIdentityDetailView` toolbar using `ShareLink` with generated URL
+- **System integration**: Uses iOS share sheet for distribution (Messages, Mail, AirDrop, etc.)
+- **Visual feedback**: Standard iOS share icon; haptic feedback on tap
+- **Error handling**: Graceful fallback if link generation fails
+
+### Deep Linking Integration
+
+- **Resolver mapping**: `DeepLinkResolver` maps `/player/{id}` and `/team/{id}` to identity detail views
+- **Navigation**: Direct navigation to `RosterIdentityDetailView` with shared identity pre-selected
+- **Not found handling**: Clear error message if shared player/team doesn't exist or isn't accessible
 
 ## Structure & Key Types
 
 - **Primary types**: `PlayerProfile`, `TeamProfile`, `GameTypePreset`
-- **File locations**: Core models/services under `SharedGameCore/Sources/SharedGameCore/*`; iOS tab views under `Pickleball Score Tracking/Views/...`
+- **File locations**: Core models/services under `PickleballGameTrackerCorePackage/Sources/Core/*`; iOS tab views under `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Roster/*`
 - **Initialization**: Managers expose CRUD; views bind via `@Environment(\.modelContext)` and observable state
 
 ## Platform Sections (use as needed)
 
-- **iOS**: Full CRUD for players/teams; preset creation from Game Detail actions (preset is first button); duplicate merge tool; archive/restore players
+- **iOS**: Full CRUD for players/teams; preset creation from Game Detail actions (preset is first button); duplicate merge tool; archive/restore players/teams via Archive view; share button in identity detail views (v0.3 UI, v0.6 functionality)
 - **watchOS**: Start sheet lists presets; or compose new team from existing players per game type requirements; no new player creation
 
 ## Data & Persistence
@@ -63,15 +96,28 @@
 ## Navigation & UI
 
 - **Patterns**: Tab lists → detail/edit; Game Detail action group with “Start from Preset” first; watchOS catalog → play → sheet for presets or new
-- **Destinations**: Player detail, Team detail, Preset editor, Merge duplicates
-- **Components**: Avatar/icon pickers (photo/library/files/SF Symbols/emoji with color), compatibility suggestions for teams
+- **Destinations**: Player detail, Team detail, Preset editor, Merge duplicates, Archive view
+- **Roster Identity View (iOS)**:
+  - **Entry**: `RosterHomeView` lists players/teams using `RosterIdentityCard`; tapping navigates to `RosterIdentityDetailView`; Archive toolbar item navigates to `RosterArchiveView`.
+  - **Model-driven UI**: Accepts `RosterIdentityCard.Identity` which wraps either `PlayerProfile` (with optional team count) or `TeamProfile`.
+  - **Header**: Large avatar (photo or SF Symbol fallback), display name, and secondary text (player: skill + team count; team: member count).
+  - **Details section**: Top section showing skill level and preferred hand as cards for players; team info cards for teams.
+  - **Player sections**: Placeholder stats grid (Games Played, Win Rate, Points, Aces) for future integration; teams this player belongs to.
+  - **Team sections**: Member list with mini avatars and skill labels; placeholder stats grid (Games Played, Win Rate, Total Points, Avg Score).
+  - **Share functionality**: Toolbar share button (system share icon) generates shareable link; uses iOS share sheet for distribution.
+  - **Design system**: Uses `DesignSystem.Colors`, `DesignSystem.Typography`, `DesignSystem.Spacing`, rounded rectangles, and neutral surfaces; `.glassEffect` used in list sections.
+  - **Accessibility**: Combined header element (`rosterIdentity.header`), section IDs (`rosterIdentity.player.details`, `rosterIdentity.team.details`); avatar marked hidden for VoiceOver when decorative; share button labeled appropriately.
+  - **State**: View isolated with `@MainActor`; data provided via navigational value and composed models; no direct storage access in the view.
+  - **Previews**: Player and Team previews backed by `PreviewGameData` with `modelContainer`.
+- **Components**: Avatar/icon pickers (photo/library/files/SF Symbols/emoji with color), compatibility suggestions for teams, share button with system share icon
 - **Design System**: Use tokens; consistent cards/lists/forms
 
 ## Systems Integration
 
-- **Logging**: CRUD and merge events; preset usage; anonymous player flags (non-PII)
+- **Logging**: CRUD and merge events; preset usage; anonymous player flags (non-PII); share link generation and recipient opens
 - **Sync**: Local-first; mirror to cloud later; IDs stable for migration
-- **Haptics**: Feedback on merges, saves, and start-from-preset
+- **Haptics**: Feedback on merges, saves, start-from-preset, and share actions
+- **Deep Linking**: Integration with `DeepLinkResolver` for shared player/team links; maps to identity detail views
 
 ## Error Handling
 
@@ -80,15 +126,14 @@
 
 ## Testing & Performance
 
-- **Tests**: CRUD flows; preset binding; duplicate detection/merge; archival references in history
-- **Performance**: Lazy lists; debounce searches; efficient media handling
+- **Tests**: CRUD flows; preset binding; duplicate detection/merge; archival references in history; archive/restore functionality; share link generation; deep link resolution for shared players/teams
+- **Performance**: Lazy lists; debounce searches; efficient media handling; lightweight share link generation
 
 ## Deterministic Commands
 
-- iOS (pinned):
-  - `cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && xcodebuild -project "Pickleball Score Tracking.xcodeproj" -scheme "Pickleball Score Tracking" -destination "platform=iOS Simulator,name=iPhone 16" test`
-- watchOS (pinned):
-  - `cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && xcodebuild -project "Pickleball Score Tracking.xcodeproj" -scheme "Pickleball Score Tracking Watch App" -destination "platform=watchOS Simulator,name=Apple Watch Series 10 (46mm)" test`
+- Use workspace and scheme names for this repo:
+  - iOS: `xcodemake -workspace PickleballGameTracker.xcworkspace -scheme PickleballGameTracker -configuration Debug -destination platform=iOS\ Simulator,name=iPhone\ 16 build`
+  - watchOS: `xcodemake -workspace PickleballGameTracker.xcworkspace -scheme PickleballGameTrackerWatch -configuration Debug -destination platform=watchOS\ Simulator,name=Apple\ Watch\ Series\ 10\ (46mm) build`
 
 ## Test touchpoints
 
@@ -106,12 +151,12 @@
 ## Open Questions & Future Work
 
 - **Gaps**: Automatic duplicate detection heuristics; team compatibility scoring
-- **Planned extensions**: Cloud merge rules; sharing presets within an account in v0.6+
+- **Planned extensions**: Cloud merge rules; player/team sharing with deep linking (v0.6); sharing presets within an account (v0.6+)
 
 ## References
 
-- **Code**: Core models/services; iOS views (to be added)
-- **Related docs**: `docs/features/games.md`, `docs/systems/data/persistence.md`, `docs/systems/runtime/state-management.md`
+- **Code**: Core models/services; iOS views (`RosterHomeView`, `RosterIdentityCard`, `RosterIdentityDetailView`, `RosterArchiveView`)
+- **Related docs**: `docs/features/games.md`, `docs/systems/data/persistence.md`, `docs/systems/runtime/state-management.md`, `docs/systems/ux/deep-linking.md`
 
 ## Validation checklist (must meet for acceptance)
 

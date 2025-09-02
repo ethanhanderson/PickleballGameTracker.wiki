@@ -14,16 +14,17 @@
 
 - **Audience**: engineers, testers
 - **Owners**: watchOS engineering
-- **Last updated**: 2025-08-10
-- **Status**: draft
-- **Version**: v0.3 baseline
+- **Last updated**: 2025-01-11
+- **Status**: updated
+- **Version**: v0.4 modernized
 
 ## Architecture Context
 
 - **Layer**: presentation with thin UI; delegates business logic to shared services
-- **Entry points**: `Pickleball_Score_Tracking_Watch_AppApp`, `WatchGameCatalogView` (toolbar links to Statistics and History)
-- **Dependencies**: SwiftUI, SwiftData, `SharedGameCore`
+- **Entry points**: `PickleballGameTrackerWatchApp`, `WatchGameCatalogView` (toolbar links to Statistics and History)
+- **Dependencies**: SwiftUI, SwiftData, `PickleballGameTrackerCorePackage`
 - **Data flow**: Views → `ActiveGameStateManager`/`SwiftDataGameManager` → `SwiftDataStorage` → SwiftData
+- **Modern APIs**: Currently uses WatchKit haptics via core service; planned migration to SwiftUI `SensoryFeedback` when feasible
 
 ## Responsibilities
 
@@ -35,8 +36,9 @@
 
 ## Structure & Key Types
 
-- **Primary types**: `WatchGameCatalogView`, `WatchActiveGameView`, `WatchActiveGameSettingsView`
-- **File locations**: `Pickleball Score Tracking Watch App/Views/...`
+- **Primary types**: `WatchGameCatalogView`, `WatchActiveGameView`, `WatchActiveGameSettingsView`, `ScoreControlsView`
+- **File locations**: `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/...`
+- **Package structure**: Modular SPM package with separate sources, tests, and resources
 - **Initialization**: `.modelContainer(SwiftDataContainer.shared.modelContainer)` at root; uses `ActiveGameStateManager.shared`
 
 ## Platform Sections (use as needed)
@@ -66,7 +68,7 @@
 
 - **Logging**: Configured at app init; uses `LoggingService` sinks
 - **Sync**: Uses `ActiveGameStateManager` and `ActiveGameSyncService` for device sync visibility
-- **Haptics**: `HapticFeedbackService` used by interactive controls
+- **Haptics**: Currently implemented via WatchKit in core service; plan to migrate to SwiftUI `SensoryFeedback` with `.sensoryFeedback()` in views
 
 ## Error Handling
 
@@ -85,9 +87,10 @@
 
 ## References
 
-- **Code**: `Pickleball Score Tracking Watch App/Pickleball_Score_TrackingApp.swift`, `Pickleball Score Tracking Watch App/Views/...`
+- **Code**: `PickleballGameTrackerWatch/PickleballGameTrackerWatchApp.swift`, `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/...`
 - **Related docs**: `docs/features/*`, `docs/systems/*`
 - **Runtime rules**: `docs/systems/runtime/watchos-runtime-rules.md`
+- **Apple Documentation**: [SensoryFeedback](https://developer.apple.com/documentation/swiftui/sensoryfeedback)
 
 ---
 

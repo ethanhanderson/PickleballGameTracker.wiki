@@ -50,6 +50,8 @@
   - `gametype/{gameTypeId}` → Game Type detail
   - `author/{authorId}` → Author profile
   - `game/{completedGameId}?token=<shareToken>` → Completed Game (requires valid, unexpired token)
+  - `player/{playerId}` → Player detail (v0.6 sharing)
+  - `team/{teamId}` → Team detail (v0.6 sharing)
   - `stats/game/{gameId}` or `statistics/gametype/{gameType}` → Statistics tab with pre-applied filters (v0.3 placeholder view)
   - `stats?gameId=...&gameType=...` (universal link variant)
 - **QR codes**: Encode the universal link; scanner opens the same routes
@@ -62,7 +64,7 @@
 
 ## Navigation & UI (v0.3)
 
-- **Mapping**: Resolver maps to `GameTypeDetail`, `AuthorProfileView`, `CompletedGameDetailView`, and `Statistics` tab routing (switches tab and presents a placeholder filtered view in v0.3)
+- **Mapping**: Resolver maps to `GameTypeDetail`, `AuthorProfileView`, `CompletedGameDetailView`, `RosterIdentityDetailView` (players/teams), and `Statistics` tab routing (switches tab and presents a placeholder filtered view in v0.3)
 - **Failure surfaces**: Friendly error state with retry/dismiss; option to open app home
 - **Design System**: Consistent error/empty states
 
@@ -85,12 +87,12 @@
 ## Open Questions & Future Work
 
 - **Gaps**: Domain choice for universal links; server validation for tokens
-- **Planned extensions**: Invite links and deep links for presets
+- **Planned extensions**: Player/team sharing deep links (v0.6); invite links and deep links for presets
 
 ## References
 
 - **Code**: `SharedGameCore/Services/DeepLinkResolver.swift`, `SharedGameCore/Services/DeepLinkBus.swift`, `Pickleball Score Tracking/Views/Infrastructure/Navigation/AppNavigationView.swift`
-- **Related docs**: `docs/systems/ux/navigation.md`, `docs/features/completed-game-view.md`, `docs/features/game-type-creation.md`, `docs/features/author-profiles.md`
+- **Related docs**: `docs/systems/ux/navigation.md`, `docs/features/completed-game-view.md`, `docs/features/game-type-creation.md`, `docs/features/author-profiles.md`, `docs/features/player-team-management.md`
 
 ## Validation checklist (must meet for acceptance)
 
