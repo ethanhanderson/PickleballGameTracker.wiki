@@ -44,8 +44,8 @@
   - App scaffolding (optional, additive): `Pickleball Score Tracking/Infrastructure/Fixtures/PreviewData.swift`
     - App‑specific grouping or scenario routing that still delegates to `PreviewGameData`
 - **File locations**:
-  - Core provider: `SharedGameCore/Sources/SharedGameCore/PreviewData.swift`
-  - App fixtures (optional): `Pickleball Score Tracking/Infrastructure/Fixtures/PreviewData.swift`
+  - Core provider: `PickleballGameTrackerCorePackage/Sources/Core/Support/Preview/PreviewData.swift`
+  - App fixtures (optional): use thin wrappers if absolutely needed; the previous duplicate `GameTrackerFeature/DevSupport/PreviewData.swift` has been removed in favor of the core provider
 - **Initialization**:
   - Use `ModelConfiguration(isStoredInMemoryOnly: true)` and preload models using the container’s `mainContext`
 

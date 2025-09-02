@@ -1,79 +1,76 @@
 # App startup refactor — remove initialization splash and background sync
 
 - Goal: Launch directly into `GameHomeView` with no blocking initialization UI; perform logging setup, store validation/recovery, and sync enablement in the background.
-- Scope: iOS app root (`Pickleball_Score_TrackingApp.swift`) and related initialization surfaces; confirm watchOS remains instant with background logging/sync.
+- Scope: iOS app root (`PickleballGameTracker/PickleballGameTrackerApp.swift`) and related initialization surfaces; confirm watchOS remains instant with background logging/sync.
 - Outcomes: Faster perceived launch, resilient background initialization, and clean logging with zero concurrency warnings.
 
 ## Summary
 
-The current iOS startup gates UI on `InitializationView` while `initializeApp()` configures logging, validates SwiftData, and loads initial data. This task replaces the blocking splash with immediate navigation to `AppNavigationView`, moving initialization to a non‑blocking background task. Errors surface via structured logs and lightweight, non‑blocking UI (e.g., banner/toast) instead of a full‑screen error.
+The iOS startup now launches `AppNavigationView` immediately. Logging sinks are configured asynchronously in `PickleballGameTrackerApp.init()`, and the SwiftData model container is injected at the app root via `.modelContainer(SwiftDataContainer.shared.modelContainer)`. Store validation and diagnostics run in a non‑blocking background task inside `AppNavigationView`'s `.task`, and device sync is enabled once the context is available. Errors surface via structured logs; no blocking splash is shown.
 
 ## Structure & key types
 
-- iOS entry point: `Pickleball Score Tracking/App/Pickleball_Score_TrackingApp.swift`
-- Initialization UI (to remove): `Pickleball Score Tracking/App/Initialization/InitializationView.swift`
-- App shell: `Pickleball Score Tracking/App/Navigation/AppNavigationView.swift`
+- iOS entry point: `PickleballGameTracker/PickleballGameTrackerApp.swift`
+- App shell: `PickleballGameTrackerPackage/.../App/Navigation/AppNavigationView.swift`
 - Storage/runtime:
-  - `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataContainer.swift`
-  - `SharedGameCore/Sources/SharedGameCore/Services/Logging/*`
-  - `SharedGameCore/Sources/SharedGameCore/Services/ActiveGameStateManager.swift`
-  - `SharedGameCore/Sources/SharedGameCore/Views/SyncStatusIndicator.swift` (optional, non‑blocking status)
-- watchOS entry point (unchanged behavior): `Pickleball Score Tracking Watch App/App/Pickleball_Score_TrackingApp.swift`
+  - `PickleballGameTrackerCorePackage/.../SwiftDataContainer.swift`
+  - `PickleballGameTrackerCorePackage/.../Logging/*`
+  - `PickleballGameTrackerCorePackage/.../ActiveGameStateManager.swift`
+  - `PickleballGameTrackerCorePackage/.../SwiftDataStorage.swift`
+- watchOS entry point (unchanged behavior): `PickleballGameTrackerWatch/PickleballGameTrackerWatchApp.swift`
 
 ## Behavioral changes
 
-- Replace the conditional root that shows `InitializationView` with direct `AppNavigationView`.
-- Kick off initialization in a background `task` at app root or in `AppNavigationView.onAppear`:
-  - Configure `LoggingService` sinks.
-  - Validate/recover SwiftData store (`SwiftDataContainer.validateAndRecoverStore`).
-  - Fetch container diagnostics, log at debug.
-  - Optionally pre‑warm queries in the background.
-  - Enable device sync via `ActiveGameStateManager.setSyncEnabled(true)` once context is available.
-- Error handling: log via `Log.error` and optionally present a non‑blocking banner/toast; do not block navigation.
-- Remove `InitializationView` usage from iOS root; keep the file temporarily if previews are useful, or delete in a follow‑up cleanup.
+- Root shows `AppNavigationView` immediately; no `InitializationView` gating.
+- Background initialization:
+  - Configure `LoggingService` sinks (`OSLogSink`, `ConsoleSink`) in `App.init()`.
+  - Inject SwiftData model container at root via `.modelContainer(...)`.
+  - Validate/recover SwiftData store with `SwiftDataContainer.validateAndRecoverStore()` in a detached background task from `AppNavigationView`.
+  - Log container statistics via `getContainerStatistics()`; avoid returning non‑Sendable dictionaries across actor boundaries.
+  - Enable device sync via `ActiveGameStateManager.setSyncEnabled(true)` once configured with the current `ModelContext` and `SwiftDataGameManager`.
+- Error handling: log via `Log.error` and optionally present a non‑blocking banner/toast; no blocking UI.
 
 ## Deterministic commands
 
 ```bash
-# iOS — build & tests (pinned destination)
-cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && \
-  xcodebuild -project "Pickleball Score Tracking.xcodeproj" \
-  -scheme "Pickleball Score Tracking" \
-  -destination "platform=iOS Simulator,name=iPhone 16" test
+# iOS — build (pinned destination)
+cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Game Tracker" && \
+  xcodebuild -workspace "PickleballGameTracker.xcworkspace" \
+  -scheme "PickleballGameTracker" \
+  -destination "platform=iOS Simulator,name=iPhone 16" build
 
 # watchOS — build (pinned destination) to ensure no regressions
-cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && \
-  xcodebuild -project "Pickleball Score Tracking.xcodeproj" \
-  -scheme "Pickleball Score Tracking Watch App" \
+cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Game Tracker" && \
+  xcodebuild -workspace "PickleballGameTracker.xcworkspace" \
+  -scheme "PickleballGameTrackerWatch" \
   -destination "platform=watchOS Simulator,name=Apple Watch Series 10 (46mm)" build
 ```
 
 ## Test touchpoints
 
-- `Pickleball Score TrackingUITests/BasicSmokeUITests.swift` (cold launch → Games tab visible)
-- `SharedGameCore/Tests/SharedGameCoreTests/SwiftDataIntegrationTests.swift` (container health)
-- `SharedGameCore/Tests/SharedGameCoreTests/GameCoreTests.swift` (no regressions)
+- `PickleballGameTrackerUITests` smoke: cold launch → Games tab visible
+- Core tests: `SwiftDataIntegrationTests` (container health)
+- Core/domain tests: `GameCoreTests`
 
 ## Change impact
 
-- iOS app root logic updates to decouple UI from initialization completion.
-- Potential removal of `InitializationView`; if retained temporarily, it should not be referenced by app root.
-- Logging and container validation occur post‑launch; ensure operations are safe and respect Swift 6.2 strict concurrency.
-- watchOS unchanged; verify background logging setup remains non‑blocking.
+- iOS app root decoupled from initialization completion; no splash screen.
+- Background validation/logging adheres to Swift 6 strict concurrency (@MainActor for UI, actors for services).
+- watchOS unchanged; background logging remains non‑blocking.
 
 ## Risks and mitigations
 
 - Risk: Early UI interacts with storage before validation completes.
-  - Mitigation: `SwiftDataContainer.shared.modelContainer` must be usable immediately; validation runs in background, with degraded‑mode logging if needed.
-- Risk: User sees errors that previously were gated.
-  - Mitigation: Use non‑blocking banner/toast; log details.
-- Risk: Concurrency issues.
-  - Mitigation: Keep UI on `@MainActor`; use actors/services for background work; ensure types are `Sendable`.
+  - Mitigation: `SwiftDataContainer.shared.modelContainer` is created up-front; validation runs in background.
+- Risk: Concurrency issues from crossing actor boundaries.
+  - Mitigation: Use Sendable types (`ContainerStatistics`) in logs; avoid returning `[String: Any]` across actors.
+- Risk: User awareness of background errors.
+  - Mitigation: Structured logs; optional non‑blocking banner.
 
 ## Validation checklist
 
-- [ ] Cold launch shows `AppNavigationView` → `GameHomeView` immediately; no `InitializationView` appears.
-- [ ] Logging sinks configured and app/storage diagnostics logged without blocking UI.
-- [ ] SwiftData store validation/recovery runs in background; app remains responsive; no crashes.
-- [ ] Sync enablement occurs in background once context available; optional status can be shown via `SyncStatusIndicator` without blocking.
-- [ ] iOS and watchOS builds green on pinned destinations; tests pass; zero Swift 6.2 concurrency warnings.
+- [x] Cold launch shows `AppNavigationView` immediately; no Initialization splash.
+- [x] Logging sinks configured and diagnostics logged without blocking UI.
+- [x] SwiftData store validation/recovery runs in background; app remains responsive.
+- [x] Sync enablement occurs once context available; optional status indicator is non‑blocking.
+- [x] iOS and watchOS builds green on pinned destinations; zero Swift 6 concurrency warnings.
