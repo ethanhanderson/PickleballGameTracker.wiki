@@ -14,7 +14,7 @@
 
 - **Audience**: engineers, testers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-17
+- **Last updated**: 2025-09-02
 - **Status**: draft
 - **Version**: v0.3 baseline
 
@@ -118,6 +118,25 @@ import SwiftData
     .modelContainer(try! PreviewGameData.createPreviewContainer(with: PreviewGameData.competitivePlayerGames))
 }
 ```
+
+- Manager injection guideline for previews:
+
+  - Use the shared preview manager instead of creating new instances.
+
+  ```swift
+  #Preview("Mid Game — Controls") {
+    TeamScoreCard(
+      game: PreviewGameData.midGame,
+      teamNumber: 1,
+      teamName: PreviewGameData.teamNames.team1,
+      gameManager: PreviewGameData.gameManager,
+      isGameActive: true
+    )
+    .modelContainer(try! PreviewGameData.createPreviewContainer(with: [PreviewGameData.midGame]))
+  }
+  ```
+
+  - Avoid `SwiftDataGameManager()` inline in previews. Centralizing avoids duplicated state and reduces drift.
 
 - If the app needs custom grouping, add light wrappers under `Infrastructure/Fixtures/` that delegate to the core provider. Avoid duplicating core scenarios.
 
