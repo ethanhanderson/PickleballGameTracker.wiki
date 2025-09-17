@@ -45,7 +45,7 @@
 - **Primary types**: `LoggingService`, `OSLogSink`, `ConsoleSink`, `LogEvent`, `LogContext`, `LogLevel`
 - **File locations**: `PickleballGameTrackerCorePackage/Sources/Core/Services/Logging/*`
 - **Initialization**: Configure sinks at app startup; `LoggingService.shared.configure(...)`
- - **Health checks**: On app launch, log results of `SwiftDataContainer.validateAndRecoverStore()` and container stats (`getContainerStatistics`) as info/warn
+- **Health checks**: On app launch, log results of `SwiftDataContainer.validateAndRecoverStore()` and container stats (`getContainerStatistics`) as info/warn
 
 ## Platform Sections (use as needed)
 
