@@ -32,7 +32,7 @@
 @State private var rosterManager = PlayerTeamManager()
 
 // Pass to views that need it
-RosterHomeView(manager: rosterManager)
+RosterView(manager: rosterManager)
 ```
 
 ### In previews (bind to preview ModelContainer)

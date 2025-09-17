@@ -14,7 +14,7 @@
 
 - **Audience**: engineers, testers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-12
+- **Last updated**: 2025-09-17
 - **Status**: draft
 - **Version**: v0.3→v0.6 compatible
 
@@ -64,7 +64,7 @@
 
 ## Navigation & UI (v0.3)
 
-- **Mapping**: Resolver maps to `GameTypeDetail`, `AuthorProfileView`, `CompletedGameDetailView`, `RosterIdentityDetailView` (players/teams), and `Statistics` tab routing (switches tab and presents a placeholder filtered view in v0.3)
+- **Mapping**: Resolver maps to `GameTypeDetail`, `AuthorProfileView`, `CompletedGameDetailView`, `IdentityDetailView` (players/teams), and `Statistics` tab routing (switches tab and presents a placeholder filtered view in v0.3)
 - **Failure surfaces**: Friendly error state with retry/dismiss; option to open app home
 - **Design System**: Consistent error/empty states
 
@@ -91,7 +91,7 @@
 
 ## References
 
-- **Code**: `SharedGameCore/Services/DeepLinkResolver.swift`, `SharedGameCore/Services/DeepLinkBus.swift`, `Pickleball Score Tracking/Views/Infrastructure/Navigation/AppNavigationView.swift`
+- **Code**: `PickleballGameTrackerCorePackage/Sources/Core/Services/DeepLinkResolver.swift`, `PickleballGameTrackerCorePackage/Sources/Core/Services/DeepLinkBus.swift`, `PickleballGameTrackerPackage/Sources/GameTrackerFeature/App/Navigation/AppNavigationView.swift`
 - **Related docs**: `docs/systems/ux/navigation.md`, `docs/features/completed-game-view.md`, `docs/features/game-type-creation.md`, `docs/features/author-profiles.md`, `docs/features/player-team-management.md`
 
 ## Validation checklist (must meet for acceptance)

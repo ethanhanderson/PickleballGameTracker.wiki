@@ -95,6 +95,17 @@ struct StatCard: View {
 }
 ```
 
+## Indicator overlays (guidance)
+
+- **Goal**: Avoid layout shifts while surfacing transient status (e.g., match point, serving).
+- **Pattern**: Compose header content and overlay indicator capsules in a `ZStack`, aligning the overlay to the trailing edge.
+- **Behavior**:
+  - Compute `visible` (icon presence) and `animate` (label motion) separately.
+  - Icons should appear immediately when visible; labels animate and may be deferred.
+  - Use a small, local deferral mechanism within the indicator component to prefer higher‑priority labels (e.g., match point) while keeping icons visible.
+  - Keep resume/pause behavior explicit: brief suppression window on resume for noisy labels; icon‑only on pause.
+- **Reference**: `SideScoreCard`’s `StatusIndicatorCapsule` and overlay composition.
+
 ## Data & Persistence
 
 - Use SwiftData in views only via `@Query` and the injected `modelContext`.

@@ -14,7 +14,7 @@
 
 - **Audience**: engineers, testers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
+- **Last updated**: 2025-09-17
 - **Status**: draft
 - **Version**: v0.3 baseline
 
@@ -33,11 +33,19 @@
 - **Non-goals**:
   - User analytics or PII collection
 
+## Persistence Logging
+
+- **Initialization**: emit store path and success/failure for `SwiftDataContainer` init; include `phase` and `path` metadata
+- **Fallback**: when falling back to in‑memory, emit warning/error with cause
+- **Operations**: save/load with counts and `latencyMs`; include `gameId` where appropriate via `LogContext.current(gameId:)`
+- **Reset**: user‑initiated reset emits info upon success and error upon failure with reason; prompt display emits a warn level
+
 ## Structure & Key Types
 
 - **Primary types**: `LoggingService`, `OSLogSink`, `ConsoleSink`, `LogEvent`, `LogContext`, `LogLevel`
-- **File locations**: `SharedGameCore/Sources/SharedGameCore/Services/Logging/*`
+- **File locations**: `PickleballGameTrackerCorePackage/Sources/Core/Services/Logging/*`
 - **Initialization**: Configure sinks at app startup; `LoggingService.shared.configure(...)`
+ - **Health checks**: On app launch, log results of `SwiftDataContainer.validateAndRecoverStore()` and container stats (`getContainerStatistics`) as info/warn
 
 ## Platform Sections (use as needed)
 
@@ -83,18 +91,11 @@
 
 ## References
 
-- **Code**: `SharedGameCore/Services/Logging/*`
-- **Related docs**: `docs/systems/observability/error-and-telemetry.md`
-
----
+- **Code**: `Core/Data/Persistence/SwiftDataContainer.swift`, `Core/Data/Persistence/SwiftDataStorage*.swift`
+- **Related docs**: `systems/data/persistence.md`
 
 ## Validation checklist (must meet for acceptance)
 
-- Baseline validation: see `docs/systems/observability/validation-baseline.md`
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `@Observable`/`@Bindable` where applicable
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, concurrency, and core UI behaviors covered
+- Persistence init/fallback/reset events are logged with relevant metadata
+- Save/load operations include counts and latency
+- No sensitive values in logs; redaction applied where needed

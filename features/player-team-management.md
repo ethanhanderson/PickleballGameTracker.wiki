@@ -44,7 +44,7 @@
 
 ### Sharing Flow
 
-- **Entry point**: Share button (system share icon) in `RosterIdentityDetailView` toolbar
+- **Entry point**: Share button (system share icon) in `IdentityDetailView` toolbar
 - **Link generation**: Creates shareable universal/app scheme link: `https://matchtally.app/player/{playerId}` or `https://matchtally.app/team/{teamId}`
 - **Recipient experience**: Link opens recipient's app directly to the shared player/team detail view (deep linking)
 - **Fallback**: If app not installed, universal link opens web fallback (planned for v0.6)
@@ -59,7 +59,7 @@
 
 ### UI Integration (v0.3)
 
-- **Share button**: Added to `RosterIdentityDetailView` toolbar using `ShareLink` with generated URL
+- **Share button**: Added to `IdentityDetailView` toolbar using `ShareLink` with generated URL
 - **System integration**: Uses iOS share sheet for distribution (Messages, Mail, AirDrop, etc.)
 - **Visual feedback**: Standard iOS share icon; haptic feedback on tap
 - **Error handling**: Graceful fallback if link generation fails
@@ -67,7 +67,7 @@
 ### Deep Linking Integration
 
 - **Resolver mapping**: `DeepLinkResolver` maps `/player/{id}` and `/team/{id}` to identity detail views
-- **Navigation**: Direct navigation to `RosterIdentityDetailView` with shared identity pre-selected
+- **Navigation**: Direct navigation to `IdentityDetailView` with shared identity pre-selected
 - **Not found handling**: Clear error message if shared player/team doesn't exist or isn't accessible
 
 ## Structure & Key Types
@@ -98,7 +98,7 @@
 - **Patterns**: Tab lists → detail/edit; Game Detail action group with “Start from Preset” first; watchOS catalog → play → sheet for presets or new
 - **Destinations**: Player detail, Team detail, Preset editor, Merge duplicates, Archive view
 - **Roster Identity View (iOS)**:
-  - **Entry**: `RosterHomeView` lists players/teams using `RosterIdentityCard`; tapping navigates to `RosterIdentityDetailView`; Archive toolbar item navigates to `RosterArchiveView`.
+  - **Entry**: `RosterView` lists players/teams using `RosterIdentityCard`; tapping navigates to `IdentityDetailView`; Archive toolbar item navigates to `ArchiveView`.
   - **Model-driven UI**: Accepts `RosterIdentityCard.Identity` which wraps either `PlayerProfile` (with optional team count) or `TeamProfile`.
   - **Header**: Large avatar (photo or SF Symbol fallback), display name, and secondary text (player: skill + team count; team: member count).
   - **Details section**: Top section showing skill level and preferred hand as cards for players; team info cards for teams.
@@ -155,7 +155,7 @@
 
 ## References
 
-- **Code**: Core models/services; iOS views (`RosterHomeView`, `RosterIdentityCard`, `RosterIdentityDetailView`, `RosterArchiveView`)
+- **Code**: Core models/services; iOS views (`RosterView`, `RosterIdentityCard`, `IdentityDetailView`, `ArchiveView`)
 - **Related docs**: `docs/features/games.md`, `docs/systems/data/persistence.md`, `docs/systems/runtime/state-management.md`, `docs/systems/ux/deep-linking.md`
 
 ## Validation checklist (must meet for acceptance)

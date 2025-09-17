@@ -7,23 +7,23 @@
 ## Summary
 
 - **Purpose**: Define a single, centralized preview data system that all app targets use consistently, enabling fast, realistic, and deterministic SwiftUI previews across iOS and watchOS.
-- **Scope**: How preview data is authored in `SharedGameCore`, how app targets consume it, and how SwiftData containers are set up for previews.
+- **Scope**: How preview data is authored in core, how app targets consume it, and how SwiftData containers are set up for previews.
 - **Outcome**: Previews render reliably using the same data scenarios; duplication and drift are eliminated.
 
 ## Audience & Owners
 
 - **Audience**: engineers, testers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-09-02
+- **Last updated**: 2025-09-17
 - **Status**: draft
 - **Version**: v0.3 baseline
 
 ## Architecture Context
 
 - **Layer**: presentation (apps) + shared domain (core)
-- **Entry points**: `SharedGameCore.PreviewGameData` (core provider); app previews in feature files
+- **Entry points**: `PreviewDataSeeder` and preview scenarios in core (uses `SwiftDataContainer.createPreviewContainer` under the hood)
 - **Dependencies**: SwiftUI, SwiftData
-- **Data flow**: Preview → selects scenario(s) from `PreviewGameData` → creates in‑memory `ModelContainer` → injects into the previewed view
+- **Data flow**: Preview → creates in‑memory `ModelContainer` via `PreviewDataSeeder` → injects into the previewed view
 
 ## Responsibilities
 
@@ -38,138 +38,145 @@
 ## Structure & Key Types
 
 - **Primary types**:
-  - `SharedGameCore/Sources/SharedGameCore/PreviewData.swift` → `PreviewGameData`
-    - Static scenarios like `earlyGame`, `midGame`, `completedGame`, collections like `competitivePlayerGames`
-    - Factory methods `createPreviewContainer(with:)`, `createFullPreviewContainer()`
-  - App scaffolding (optional, additive): `Pickleball Score Tracking/Infrastructure/Fixtures/PreviewData.swift`
-    - App‑specific grouping or scenario routing that still delegates to `PreviewGameData`
-- **File locations**:
-  - Core provider: `PickleballGameTrackerCorePackage/Sources/Core/Support/Preview/PreviewData.swift`
-  - App fixtures (optional): use thin wrappers if absolutely needed; the previous duplicate `GameTrackerFeature/DevSupport/PreviewData.swift` has been removed in favor of the core provider
+  - `PickleballGameTrackerCorePackage/Sources/Core/Support/Preview/PreviewDataSeeder.swift`
+  - `PickleballGameTrackerCorePackage/Sources/Core/Support/Preview/PreviewData.swift`
+  - `PickleballGameTrackerCorePackage/Sources/Core/Data/Persistence/SwiftDataContainer.swift` (preview container factory)
 - **Initialization**:
-  - Use `ModelConfiguration(isStoredInMemoryOnly: true)` and preload models using the container’s `mainContext`
+  - Use `SwiftDataContainer.createPreviewContainer` with `ModelConfiguration(isStoredInMemoryOnly: true)` and preload models using the container’s `mainContext`
 
 ## Platform Sections (use as needed)
 
 - **SharedGameCore**:
   - Owns scenario definitions and container factories
-  - Must compile against current `@Model` types and valid attributes/relationships
-- **iOS**:
-  - Previews consume `PreviewGameData` scenarios; inject containers via `.modelContainer(...)`
-  - Views access `@Environment(\.modelContext)` and `@Query` as usual
-- **watchOS**:
-  - Same consumption pattern; prefer lightweight scenarios suitable for watch UI
+  - Compiles against current `@Model` types and valid attributes/relationships
+- **iOS/watchOS**:
+  - Previews consume `PreviewDataSeeder` containers; inject via `.modelContainer(...)`
+  - Views access `@Environment(\.modelContext)` and `@Query` as needed
 
 ## Data & Persistence
 
-- **Models**: Use the same SwiftData `@Model` types as production (e.g., `Game`, `GameVariation`)
+- **Models**: Use the same SwiftData `@Model` types as production (e.g., `Game`, `GameVariation`, `GameSummary`, roster models)
 - **Container**: In‑memory containers for previews only
-  - Example snippet for factories (core):
+
+## Usage in App Targets
+
+- Prefer seeder containers directly in view previews. Keep previews thin: inject only what the view requires.
 
 ```swift
-@MainActor
-public struct PreviewGameData {
-  public static func createPreviewContainer(with games: [Game]) throws -> ModelContainer {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try ModelContainer(for: Game.self, GameVariation.self, configurations: config)
-    let context = container.mainContext
-    for game in games { context.insert(game) }
-    try context.save()
-    return container
-  }
+#Preview("With Games — iOS") {
+  GameHistoryView()
+    .modelContainer(PreviewDataSeeder.container())
 }
+
+#Preview("Empty State — History") {
+  GameHistoryView()
+    .modelContainer(PreviewDataSeeder.emptyContainer())
+}
+```
+
+## Per‑model preview wiring
+
+- **GameVariation** (required: `name`, `gameType`)
+  - Optional: `teamSize` (defaults from `gameType.defaultTeamSize`), rules (`winningScore`, `winByTwo`, `kitchenRule`, `doubleBounceRule`), rotation/switching/scoring, format (`timeLimit`, `maxRallies`).
+  - Inject into a container and insert before creating dependent `Game`s.
+
+```swift
+let rec = GameVariation(name: "Recreational Doubles", gameType: .recreational, teamSize: 2)
+context.insert(rec)
+```
+
+- **Game** (required: `gameType` or use `init(gameVariation:)`)
+  - Optional state: `score1`, `score2`, `currentServer`, `serverNumber`, `serverPosition`, `sideOfCourt`, `gameState`, `isFirstServiceSequence`.
+  - Rules default from variation when provided; otherwise from `GameType` defaults.
+  - Relationships: `team1`, `team2` (optional `TeamProfile`), `team1Players`, `team2Players` (optional `[PlayerProfile]`).
+
+```swift
+let game = Game(gameVariation: rec)
+game.score1 = 10
+game.score2 = 9
+context.insert(game)
+```
+
+- **PlayerProfile** (required: `name`)
+  - Optional visuals: `avatarImageData`, `iconSymbolName`, `iconTintColor`.
+  - Optional attributes: `skillLevel`, `preferredHand`. Archive via `archive()`/`restore()`.
+
+```swift
+let p1 = PlayerProfile(name: "Alex", skillLevel: .intermediate)
+let p2 = PlayerProfile(name: "Jordan", skillLevel: .advanced)
+context.insert(p1); context.insert(p2)
+```
+
+- **TeamProfile** (required: `name`)
+  - Relationship: `players: [PlayerProfile]`.
+  - Optional: visuals, `suggestedGameType`.
+
+```swift
+let t1 = TeamProfile(name: "Alex & Jordan", players: [p1, p2])
+context.insert(t1)
+```
+
+- **GameTypePreset** (required: `name`, `gameType`)
+  - Relationships: `team1`, `team2` (optional `TeamProfile`).
+
+```swift
+let preset = GameTypePreset(name: "Casual Doubles", gameType: .recreational, team1: t1)
+context.insert(preset)
+```
+
+- **GameSummary** (projection table; usually written on completion)
+  - For history previews that use `@Query` on `GameSummary`, either:
+    - Use a store to complete a `Game` so it writes a `GameSummary`, or
+    - Manually insert matching `GameSummary` rows for seeded completed games.
+
+```swift
+// Option A: via store (preferred for previews targeting history)
+let store = GameStore(context: context)
+let g = Game(gameVariation: rec)
+context.insert(g)
+try? store.complete(g)
+
+// Option B: manual insert (ensure values match the corresponding game)
+let summary = GameSummary(
+  gameId: game.id,
+  gameTypeId: game.gameType.rawValue,
+  completedDate: Date(),
+  winningTeam: game.score1 >= game.score2 ? 1 : 2,
+  pointDifferential: abs(game.score1 - game.score2),
+  duration: game.duration ?? 600,
+  totalRallies: game.totalRallies
+)
+context.insert(summary)
+```
+
+## Building a preview container programmatically
+
+- Include all needed models in the schema (history/roster screens typically need all six):
+
+```swift
+let schema = Schema([
+  Game.self, GameVariation.self, GameSummary.self,
+  PlayerProfile.self, TeamProfile.self, GameTypePreset.self,
+])
+let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+let container = try ModelContainer(for: schema, configurations: [config])
+let context = container.mainContext
+// Insert models, then:
+try context.save()
 ```
 
 ## State & Concurrency
 
 - **UI isolation**: Previews run UI on `@MainActor`
-- **Actors/Sendable**: Preview factory APIs must be `@MainActor` safe; shared types conform to `Sendable`
+- **Actors/Sendable**: Preview factory APIs are `@MainActor` safe; shared types conform to `Sendable`
 
-## Navigation & UI
+## Guardrails
 
-- **Patterns**: Use shared scenarios for Normal/Empty/Error states; attach `.navigationDestination` at the `NavigationStack` level per guardrails
-- **Design System**: All styling via `DesignSystem` tokens
-- **Guardrails**: See `docs/systems/ux/navigation.md#swiftui-preview-stability-guardrails`
-
-## Usage in App Targets
-
-- Prefer core scenarios directly in view previews. Keep previews thin: inject only what the view requires.
-
-```swift
-import SharedGameCore
-import SwiftData
-
-#Preview("Mid Game — iOS") {
-  ActiveGameView()
-    .modelContainer(try! PreviewGameData.createPreviewContainer(with: [PreviewGameData.midGame]))
-}
-
-#Preview("Empty State — History") {
-  GameHistoryView()
-    .modelContainer(try! PreviewGameData.createPreviewContainer(with: []))
-}
-```
-
-- For list/collection previews, prefer predefined collections from the provider:
-
-```swift
-#Preview("Competitive Player — History") {
-  GameHistoryView()
-    .modelContainer(try! PreviewGameData.createPreviewContainer(with: PreviewGameData.competitivePlayerGames))
-}
-```
-
-- Manager injection guideline for previews:
-
-  - Use the shared preview manager instead of creating new instances.
-
-  ```swift
-  #Preview("Mid Game — Controls") {
-    TeamScoreCard(
-      game: PreviewGameData.midGame,
-      teamNumber: 1,
-      teamName: PreviewGameData.teamNames.team1,
-      gameManager: PreviewGameData.gameManager,
-      isGameActive: true
-    )
-    .modelContainer(try! PreviewGameData.createPreviewContainer(with: [PreviewGameData.midGame]))
-  }
-  ```
-
-  - Avoid `SwiftDataGameManager()` inline in previews. Centralizing avoids duplicated state and reduces drift.
-
-- If the app needs custom grouping, add light wrappers under `Infrastructure/Fixtures/` that delegate to the core provider. Avoid duplicating core scenarios.
-
-## Systems Integration
-
-- **Logging**: Do not use production logging in previews; use no‑ops where needed
-- **Sync**: Not applicable to previews
-- **Haptics**: Optional, but prefer disabled/no‑op in previews
-
-## Error Handling
-
-- **Typed errors**: Factory methods may `throw`; in previews prefer `try!` for simplicity while keeping scenarios valid
-- **User surfaces**: Use an `ErrorView` in actual error preview scenarios if needed
-
-## Testing & Performance
-
-- **Tests**: Not required for preview data, but compile‑time coverage is expected; avoid heavy allocations
-- **Performance**: Keep scenarios small; use minimal data needed to illustrate UI
-
-## Change impact
-
-- **Affected modules**: SharedGameCore, iOS, watchOS
-- **Risks & mitigations**:
-  - Drift from models → keep provider updated alongside model changes
-  - Duplicate fixtures → consolidate to provider and thin app wrappers
+- Stable ids in preview data; avoid ephemeral `UUID()` for section/group keys
+- Single scroll owner in previews; avoid nested lazy stacks
+- `.navigationDestination` attached at the `NavigationStack` level
 
 ## References
 
-- **Code**:
-  - `SharedGameCore/Sources/SharedGameCore/PreviewData.swift`
-  - `Pickleball Score Tracking/Infrastructure/Fixtures/PreviewData.swift`
-- **Related docs**:
-  - `docs/architecture/overview.md#project-structure-code-map`
-  - `docs/systems/ux/navigation.md#swiftui-preview-stability-guardrails`
-
----
+- **Code**: `Core/Support/Preview/*`, `Core/Data/Persistence/SwiftDataContainer.swift`, `Core/Data/Persistence/GameStore.swift`
+- **Related docs**: `systems/data/persistence.md`, `features/history.md`

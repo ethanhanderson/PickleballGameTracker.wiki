@@ -14,87 +14,71 @@
 
 - **Audience**: engineers, testers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
+- **Last updated**: 2025-09-17
 - **Status**: draft
 - **Version**: v0.3 baseline
 
 ## Architecture Context
 
 - **Layer**: data
-- **Entry points**: `SwiftDataStorageProtocol`, `SwiftDataStorage`
+- **Entry points**: `SwiftDataStorageProtocol`, `SwiftDataStorage`, repository wrappers (`GameStore`, `RosterStore`) and business manager (`SwiftDataGameManager`)
 - **Dependencies**: SwiftData, logging
-- **Data flow**: App managers call storage methods that use `ModelContainer.mainContext`; supports paginated history queries and remote fetch when local retention window (30 days) is exceeded
+- **Data flow**: App managers call storage methods that use `ModelContainer.mainContext`.
 
 ## Responsibilities
 
 - **Core responsibilities**:
   - Provide typed async APIs for CRUD, search, and statistics
+  - Maintain `GameSummary` projection on completion
   - Emit structured logging for operations
 - **Non-goals**:
   - UI-specific formatting or navigation
 
 ## Structure & Key Types
 
-- **Primary types**: `SwiftDataStorageProtocol`, `SwiftDataStorage`, `GameStatistics`, `StorageStatistics`, `StorageError`
-- **File locations**: `SharedGameCore/Sources/SharedGameCore/Services/*`
+- **Primary types**: `SwiftDataStorageProtocol`, `SwiftDataStorage`, `StorageError`, `ContainerStatistics`, `PurgeOptions`, `PurgeResult`, `IntegrityReport`, `GameStore`, `RosterStore`
+- **File locations**: `PickleballGameTrackerCorePackage/Sources/Core/Data/Persistence/*`
 - **Initialization**: `SwiftDataStorage.shared` uses `SwiftDataContainer.shared`
-
-## Platform Sections (use as needed)
-
-- **SharedGameCore**: Exposes protocol and implementation
-- **iOS/watchOS**: Consume via `SwiftDataGameManager` and views
 
 ## Data & Persistence
 
-- **Models**: `Game` fetch/insert/update/delete via SwiftData
+- **Models**: `Game` primary; `GameSummary` maintained for completed games
 - **Container**: Accesses `ModelContainer.mainContext`
-- **Storage**: Implements efficient descriptors and logs duration
+- **Operations**: Uses `FetchDescriptor<T>` with predicates/sorts/limits; saves explicitly and logs latency. `GameStore` writes `GameSummary` on completion; `RosterStore` manages Player/Team/Preset CRUD.
 
 ## State & Concurrency
 
 - **UI isolation**: `@MainActor` API
-- **Observable state**: N/A
-- **Actors/Sendable**: Result types are `Sendable`; errors typed
+- **Actors/Sendable**: Result and error types are `Sendable`
 
-## Navigation & UI
+## Logging & Metrics
 
-- **Patterns**: N/A
-- **Design System**: N/A
-
-## Systems Integration
-
-- **Logging**: emits events like `saveStarted`, `saveSucceeded`, `loadStarted` with metadata
-- **Sync**: N/A (storage is local; sync is higher layer)
-- **Haptics**: N/A
+- Emits events: `saveStarted/saveSucceeded`, `loadStarted/loadSucceeded`, `loadFailed`, with counts and `latencyMs` metadata
+- Reset/maintenance operations log affected counts and reasons
 
 ## Error Handling
 
-- **Typed errors**: `StorageError` with user-facing descriptions via `LocalizedError`
+- **Typed errors**: `StorageError` provides user‑facing `LocalizedError` messages
 - **User surfaces**: Apps display via their error views
 
-## Testing & Performance
+## Maintenance Utilities
 
-- **Tests**: Integration tests for save/load/delete and stats
-- **Performance**: Batches and descriptors; measure latency in logs
-
-## Open Questions & Future Work
-
-- **Gaps**: Advanced indexing and partial fetches for large histories
-- **Planned extensions**: Player/team storage (v0.6)
+- **Purge**: Remove archived or all games by flags/age (see `PurgeOptions`)
+- **Integrity**: Detect orphan summaries; repair relationships
+- **Compaction**: Optional vacuum/maintenance
 
 ## References
 
-- **Code**: `SharedGameCore/Services/SwiftDataStorage*.swift`
-- **Related docs**: `docs/systems/data/persistence.md`, `docs/systems/runtime/state-management.md`
+- **Code**: `Core/Data/Persistence/SwiftDataStorage*.swift`, `Core/Data/Persistence/SwiftDataContainer.swift`
+- **Related docs**: `systems/data/persistence.md`, `systems/data/modeling.md`, `systems/observability/logging.md`
 
 ---
 
 ## Validation checklist (must meet for acceptance)
 
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `@Query` when used in views
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
+- **Swift 6 strict**; no concurrency warnings
+- **UI on `@MainActor`**; types are **`Sendable`**
+- **Modern SwiftUI**: `@Query` only for simple view lists; storage for complex ops
+- **SwiftData**: single app-level container via `SwiftDataContainer`
 - **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, concurrency, and core UI behaviors covered
+- **Tests**: persistence, purge, integrity, and summary write/read paths covered

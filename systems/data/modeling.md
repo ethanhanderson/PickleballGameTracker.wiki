@@ -20,20 +20,20 @@
 ## Architecture Context
 
 - Layer: data
-- Entry points: `SwiftDataContainer`, `SwiftDataStorageProtocol`, `SwiftDataStorage`, `SwiftDataGameManager`
-- Dependencies: SwiftData, SharedGameCore services, LoggingService
-- Data flow: Apps → Managers/Storage → SwiftData `ModelContainer.mainContext` → Store
+- Entry points: `SwiftDataContainer`, repositories/stores, `SwiftDataStorage`
+- Dependencies: SwiftData, LoggingService
+- Data flow: Apps → Stores/Storage → SwiftData `ModelContainer.mainContext` → Store
 
 ## Structure & Key Types
 
 - Primary types:
   - Models (SwiftData `@Model`): `Game`, `GameSummary`, `GameVariation`, `GameTypePreset`, `PlayerProfile`, `TeamProfile`
   - Value/enum types (not persisted): `GameType`, `ServerPosition`, `SideOfCourt`, `GameState`, `ScoringType`, `ServingRotation`, `SideSwitchingRule`
-  - DTOs (not persisted): `ActiveGameStateDTO`, `HistoryGameDTO`, `SyncMessage`, `SyncMessageType`
-- File locations: `SharedGameCore/Sources/SharedGameCore/Models/*`
+  - DTOs (not persisted): backup/restore DTOs, seeding helpers
+- File locations: `PickleballGameTrackerCorePackage/Sources/Core/Domain/Models/*`
 - Container: Single `ModelContainer` via `SwiftDataContainer.shared`
 
-## Model Catalog (v0.3)
+## Model Catalog (v0.5)
 
 - SwiftData models:
   - [[Systems - Data - Model - Game]]
@@ -42,86 +42,47 @@
   - [[Systems - Data - Model - Game Type Preset]]
   - [[Systems - Data - Model - Player Profile]]
   - [[Systems - Data - Model - Team Profile]]
+  - Game events (inline section below)
 - Value and DTO types:
   - [[Systems - Data - Model - Value and DTOs]]
 
-## Deterministic Commands
+## Modeling Principles (v0.5)
 
-```bash
-cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && \
-xcodebuild -project "Pickleball Score Tracking.xcodeproj" \
-  -scheme "Pickleball Score Tracking" \
-  -destination "platform=iOS Simulator,name=iPhone 16" test
-```
-
-```bash
-cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && \
-xcodebuild -project "Pickleball Score Tracking.xcodeproj" \
-  -scheme "Pickleball Score Tracking Watch App" \
-  -destination "platform=watchOS Simulator,name=Apple Watch Series 10 (46mm)" test
-```
-
-## Modeling Principles (v0.3)
-
-- Single `ModelContainer` across the app; no per-view containers.
-- Prefer small, explicit `@Model` classes for persisted entities; keep enums/DTOs value-based.
+- Single `ModelContainer` across the app; separate iOS/watchOS stores; no App Group in v0.3
 - Use relationships for composition:
   - `Game` → optional `GameVariation`
-  - `GameTypePreset` → `TeamProfile` (team1/team2)
+  - `Game` → `events: [GameEvent]` (logged in‑game events like faults, pauses)
+  - `GameTypePreset` → `team1: TeamProfile?`, `team2: TeamProfile?`
   - `TeamProfile` → `[PlayerProfile]`
-- Derived/projection tables: `GameSummary` holds KPIs for completed games.
-- ID strategy: `UUID` unique attributes for primary identity on persisted models.
-- Local-first: No CloudKit in v0.3; future sync maps through DTOs.
+- Projection table: `GameSummary` holds KPIs for completed games to power history and stats
+- Identity: `UUID` unique attributes via `@Attribute(.unique)`
+- Indices: Add indices to hot fields as needed (e.g., dates, flags) in future passes; reset policy acceptable in v0.3
+
+## Access Patterns
+
+- Repositories/stores wrap `ModelContext` for CRUD and specialized queries (see `GameStore`, `RosterStore`, and `SwiftDataGameManager`)
+- Views may use `@Query` for simple lists (`GameSummary` in history); otherwise go through stores/storage
 
 ## Using SwiftData
 
-- Container access: `SwiftDataContainer.shared.modelContainer` (apps apply `.modelContainer(...)` at root).
-- Storage API: Call `SwiftDataStorage.shared` from managers/services; avoid raw context usage in features.
-- UI queries: Use `@Environment(\.modelContext)` and `@Query` for simple reads in views where appropriate.
-- Fetching: Use `FetchDescriptor<T>` with predicates/sort descriptors for performance-sensitive paths.
-- Inserts/updates: Perform on main context under `@MainActor`; rely on autosave or `try context.save()`.
-- Summaries: On game save/complete, persist/update a `GameSummary` row for list/history performance.
-
-### Example: Save and query via Storage (recommended)
-
-```swift
-// Insert
-let game = Game(gameType: .recreational)
-try await SwiftDataStorage.shared.saveGame(game)
-
-// Query
-let games = try await SwiftDataStorage.shared.loadGames()
-```
-
-### Example: UI list via @Query (simple lists)
-
-```swift
-@Query(FetchDescriptor<Game>(
-  predicate: #Predicate { $0.isArchived == false },
-  sortBy: [SortDescriptor(\.lastModified, order: .reverse)]
-)) private var games: [Game]
-```
+- Container access: `SwiftDataContainer.shared.modelContainer` (apps apply `.modelContainer(...)` at root)
+- Fetching: Use `FetchDescriptor<T>` with predicates/sorts/limits
+- Summaries: On completion, write a `GameSummary` row; history lists query summaries and hydrate `Game` on selection
+- Events: `Game.logEvent(_:at:...)` appends `GameEvent` rows to the `Game.events` relationship for auditing
 
 ## Versioning & Migrations
 
-- Current schema: v0.3 (local-only store). Models: `Game`, `GameSummary`, `GameVariation`, `GameTypePreset`, `PlayerProfile`, `TeamProfile`.
-- Future work: plan migrations for additional indices/attributes; prefer additive changes and backfill via services.
+- v0.5: Adds `GameEvent` model and relationships; still no versioned schema; clean‑slate reset policy
+- v0.7+: Introduce migrations once user data exists and schema stabilizes
 
 ## Testing Touchpoints
 
-- Extend `SharedGameCore/Tests` persistence and integration tests when model shapes change.
-- Add migration tests when schema evolves.
-
-## Change Impact
-
-- Changes to `@Model` types impact storage, queries, and UI lists; update `SwiftDataContainer` schema if models are added/removed.
-- When adding relationships, review fetch descriptors and summary write paths.
+- Persist/Fetch/Complete flows for `Game` and `GameSummary`
+- Relationship integrity and purge/integrity tools
 
 ## Validation checklist
 
-- Single app-level `ModelContainer` injected into both targets
-- All persisted entities are `@Model`; value types remain enums/structs
-- Relationships defined as documented; no duplicate containers
-- Strict Swift 6.2 concurrency; UI on `@MainActor`
-- Deterministic commands pass for iOS and watchOS
-- Tests updated for persistence and summaries
+- All six entities persisted via `@Model` with relationships as documented
+- Central `ModelContainer` injected; `@Query` used only for simple lists
+- Strict Swift 6 concurrency; value/enum types `Sendable`
+- Previews compile with seeded in‑memory containers

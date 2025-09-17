@@ -30,7 +30,7 @@
 
 ```swift
 @State private var rosterManager = PlayerTeamManager()
-RosterHomeView(manager: rosterManager)
+RosterView(manager: rosterManager)
 ```
 
 ### In previews (bind to preview ModelContainer)
