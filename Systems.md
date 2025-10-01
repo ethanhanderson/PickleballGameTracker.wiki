@@ -7,14 +7,9 @@ The Systems section covers cross-cutting concerns that enable and support app fe
 - [[modeling]]
 - [[persistence]]
 - [[storage]]
-- Models
-  - [[model-Game]]
-  - [[model-GameSummary]]
-  - [[model-GameTypePreset]]
-  - [[model-GameVariation]]
-  - [[model-PlayerProfile]]
-  - [[model-TeamProfile]]
-  - [[model-ValueAndDTOs]]
+- [[model-ValueAndDTOs]]
+
+See [[Models]] for domain model definitions and value/DTO references.
 
 ## Observability
 
@@ -26,6 +21,9 @@ The Systems section covers cross-cutting concerns that enable and support app fe
 ## Runtime
 
 - [[state-management]]
+- [[live-game-manager]]
+- [[preview-environment]]
+- [[preview-data-factories]]
 - [[sync]]
 - [[watchos-runtime-rules]]
 

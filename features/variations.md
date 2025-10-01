@@ -1,7 +1,7 @@
-# Game Variations Feature
+# Game Variations (Feature)
 
-- **Document name**: Game Variations Feature
-- **Category**: features
+- **Document name**: Game Variations
+- **Category**: feature
 - **Area**: cross-cutting (SharedGameCore, iOS)
 
 ## Summary
@@ -18,12 +18,10 @@
 - **Status**: draft
 - **Version**: v0.3 baseline
 
-## Architecture Context
+## User Stories & Flows (Feature)
 
-- **Layer**: domain (models) and presentation (display)
-- **Entry points**: `GameVariation` (model), iOS `GameDetail` components that render rules
-- **Dependencies**: `SharedGameCore` models, `DesignSystem`
-- **Data flow**: Selection of a game type/variation → display parameters → applied to active game state manager and storage
+- Browse rules for a selected game type/variation
+- See how rules affect game creation and display
 
 ## Responsibilities
 
@@ -33,21 +31,19 @@
 - **Non-goals**:
   - Enforcing all rules in UI (some enforcement pending)
 
-## Structure & Key Types
+## UI & Interaction Model
 
-- **Primary types**: `GameVariation`, `GameType`, iOS components `GameRulesSection`, `GameTypeDetails`
-- **File locations**: `SharedGameCore/Models/*`, `Pickleball Score Tracking/Views/Components/Game/GameDetail/*`
-- **Initialization**: Variations provided via `GameType` presets; apps read and present
+- Entry: Game Detail rules sections
+- Accessibility: Descriptive labels for rule rows
 
-## Platform Sections (use as needed)
+## Data Model & Contracts
 
-- **iOS**: Rules are rendered in detail screens prior to game start
+- Models: `GameVariation`, `GameType`
+- Application: rules applied to `Game` at creation
 
-## Data & Persistence
+## State Management & Concurrency
 
-- **Models**: `GameVariation`, `GameType`
-- **Container**: N/A
-- **Storage**: Variation selections influence saved `Game` configuration at creation time
+- Views on `@MainActor`; read-only presentation; applied via managers at creation
 
 ## State & Concurrency
 
@@ -62,40 +58,41 @@
 - **Components**: Rules section and details renderer
 - **Design System**: Tokens for visual consistency
 
-## Systems Integration
+## Telemetry & Metrics
 
-- **Logging**: Selection/view events for variations
-- **Sync**: N/A (local-first at v0.3)
-- **Haptics**: Optional feedback on selections
+- Events: selection/view for variations
 
-## Error Handling
+## Edge Cases & Validation
 
-- **Typed errors**: N/A
-- **User surfaces**: Informational only
+- Informational-only display; errors surfaced in creation flows
 
 ## Testing & Performance
 
 - **Tests**: Rendering of rules based on selected variation; correct mapping to created game config
 - **Performance**: Lightweight rendering
 
-## Open Questions & Future Work
+## Version Differences
+
+| Version | Behavior changes    | UI updates        | Data schema    | Migration impact |
+| ------- | ------------------- | ----------------- | -------------- | ---------------- |
+| v0.3    | Baseline            | Rules list        | Initial models | None             |
+| v0.6    | Custom user-defined | Editor            | New fields     | Low              |
+| v1.0    | Stabilized          | Polished rules UI | Stable         | None             |
+
+### v1.0 Details
+
+- Changes: aligned to template; clarified application
 
 - **Gaps**: Serving rotation/side switching enforcement during gameplay
 - **Planned extensions**: Custom user-defined variations; cloud templates (v0.6+)
 
 ## References
 
-- **Code**: `SharedGameCore/Sources/SharedGameCore/Models/*`, `Pickleball Score Tracking/Views/Components/Game/GameDetail/*`
-- **Related docs**: `docs/features/active-game.md`
+- **Code**: Core models; Game Detail components
+- **Related docs**: [[live-game]]
 
 ---
 
-## Validation checklist (must meet for acceptance)
+## Acceptance Criteria
 
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `NavigationStack`, `@Observable`/`@Bindable`
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, concurrency, and core UI behaviors covered
+- Modern SwiftUI patterns used; concurrency rules satisfied

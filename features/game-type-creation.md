@@ -1,8 +1,12 @@
-# Game Type Creation
+# Game Type Creation (Feature)
 
 - **Document name**: Game Type Creation
-- **Category**: features
+- **Category**: feature
 - **Area**: cross-cutting (SharedGameCore, iOS authoring; iOS/watchOS consumption)
+- **Audience & Owners**: engineers, designers; iOS/watchOS engineering
+- **Last updated**: 2025-09-28
+- **Status**: draft
+- **Version**: v0.6
 
 ## Summary
 
@@ -18,12 +22,10 @@
 - **Status**: draft
 - **Version**: v0.6
 
-## Architecture Context
+## User Stories & Flows (Feature)
 
-- **Layer**: presentation (authoring UI) | domain (models, validation) | data (storage/sync-ready)
-- **Entry points**: iOS `Game Type Gallery` → `Create/Edit Game Type` → `Preview & Publish`; selection surfaces in Games and watch catalog
-- **Dependencies**: `SharedGameCore` models/services, `DesignSystem`, logging, persistence, (future) cloud
-- **Data flow**: Form inputs → validation → preview → save (local + cloud when available) → list refresh; deep links/QR resolve to fetch-and-open
+- Create, edit, clone, and publish game types with validation and preview
+- Toggle privacy (private/public) and see attribution
 
 ## Responsibilities
 
@@ -36,23 +38,31 @@
   - Realtime collaboration in the editor (future)
   - Server-side moderation workflows (future)
 
-## Structure & Key Types
+## UI & Interaction Model
 
-- **Primary types**: `GameType`, `GameVariation` (applied settings), `AuthorProfile`
-- **File locations**: `SharedGameCore/Models/*`; iOS authoring views under `Pickleball Score Tracking/Views/...` (new authoring folder)
-- **Initialization**: iOS presents gallery and editor; watchOS consumes fetched types only
+- Entry: Game Type Gallery → Editor → Preview & Publish
+- Accessibility: Labels for required/optional fields; validation callouts
 
-## Platform Sections (use as needed)
+## Data Model & Contracts
 
-- **SharedGameCore**: Models for `GameType`, `AuthorProfile`; validation rules; typed errors
-- **iOS**: Full authoring UI (create/edit/clone/privacy); template gallery; preview; share link/QR; creator header in Game Detail
-- **watchOS**: Read-only consumption in catalog; start game from selected type
+- Models: `GameType`, `GameVariation`, `AuthorProfile`
+- Contracts: privacy, attribution, and publish constraints
 
-## Data & Persistence
+## State Management & Concurrency
 
-- **Models**: Required minimal fields for playable game: players/teams schema, scoring target/limits, time options; optional fields: kitchen, side switching, point-on-serve, win-by-2, rotation/serve styles
-- **Container**: Standard SwiftData container; forward-compatible for cloud
-- **Storage**: Game types stored in database; fetched at app launch/refresh; private/public visibility; link/QR resolves by ID
+- Editor state uses `@MainActor`; validation async where needed
+
+## Telemetry & Metrics
+
+- Events: create/edit/clone/publish/privacy-toggle
+
+## Dependencies
+
+- Shared models/services; logging; deep linking; QR/ShareLink
+
+## Feature Flags & Configuration
+
+- Privacy/publish features at v0.6; cloud in v0.6+
 
 ## State & Concurrency
 
@@ -73,32 +83,40 @@
 - **Sync**: Local now; cloud in v0.6+ for distribution across devices
 - **Haptics**: Light feedback on validations passing/publish success
 
-## Error Handling
+## Edge Cases & Validation
 
-- **Typed errors**: Validation errors, rate-limit exceed, not-authorized for edit of public types; all `LocalizedError`
-- **User surfaces**: Inline field errors; blocking sheet on publish failures with retry
+- Validation errors; rate-limit exceed; not-authorized edits
 
 ## Testing & Performance
 
 - **Tests**: Validation rules; privacy transitions; cloning fidelity; deep-link resolution
 - **Performance**: Efficient list fetching with pagination; debounce validation
 
-## Open Questions & Future Work
+## Version Differences
+
+| Version | Behavior changes  | UI updates            | Data schema  | Migration impact |
+| ------- | ----------------- | --------------------- | ------------ | ---------------- |
+| v0.3    | N/A               | N/A                   | N/A          | N/A              |
+| v0.6    | Authoring/publish | Editor, gallery       | Added fields | Low              |
+| v1.0    | Stabilized        | Creator header polish | Stable       | None             |
+
+### v0.6 Details
+
+- Changes: authoring flows introduced
+
+### v1.0 Details
+
+- Changes: creator header polish
 
 - **Gaps**: Moderation signals; versioning/migrations for published types
 - **Planned extensions**: Import/export; curated featured templates; runtime A/B rule previews
 
 ## References
 
-- **Code**: `SharedGameCore/Models/*`, iOS authoring views (to be added)
-- **Related docs**: `docs/features/games.md`, `docs/systems/ux/navigation.md`, `docs/systems/data/storage.md`, `docs/features/author-profiles.md`, `docs/systems/ux/deep-linking.md`
+- **Code**: Core models; authoring views
+- **Related docs**: [[games]], [[../systems/ux/navigation]], [[../systems/data/storage]], [[author-profiles]], [[../systems/ux/deep-linking]]
 
-## Validation checklist (must meet for acceptance)
+## Acceptance Criteria
 
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `NavigationStack`, `@Observable`/`@Bindable`
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: validation, privacy, cloning, deep-link resolution covered
+- Modern SwiftUI patterns used; concurrency rules satisfied
+- Validation, privacy, cloning, and deep links covered by tests

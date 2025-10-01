@@ -1,29 +1,130 @@
-# Games Feature
+# Games (Feature)
 
-- **Document name**: Games Feature
-- **Category**: features
-- **Area**: cross-cutting (iOS, watchOS, SharedGameCore)
+- Document name: Games
+- Category: feature
+- Area: cross-cutting (iOS, watchOS, Core)
+- Audience & Owners: engineers; iOS/watchOS engineering
+- Last updated: 2025-09-28
+- Status: active
+- Version: v1.0
 
 ## Summary
 
-- **Purpose**: Describe the games home/catalog flows and sectioning across platforms.
-- **Scope**: Games discovery, sections, navigation into details; excludes active gameplay and history.
-- **Outcome**: Readers can trace how users discover and start games.
+- Purpose: Games home/catalog flows and sectioning across platforms
+- Scope: Discovery, sections, navigation into details; excludes active gameplay and history
+- Outcome: Understand how users discover and start games
 
-## Audience & Owners
+## User Stories & Flows (Feature)
 
-- **Audience**: engineers, testers
-- **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
-- **Status**: draft
-- **Version**: v0.3 baseline
+- Browse curated sections of game types
+- View Game Type detail and rules/variations
+- Start a game directly or via presets
+- Create a game by:
+  1. selecting a game type,
+  2. choosing team size (singles or doubles) if the type allows,
+  3. picking players or teams accordingly,
+  4. then logging events in the Live Game view
 
-## Architecture Context
+## UI & Interaction Model
 
-- **Layer**: presentation (views) using domain services from `SharedGameCore`
-- **Entry points**: iOS `GameHomeView`; watchOS `WatchGameCatalogView`
-- **Dependencies**: `SharedGameCore` models/services; `DesignSystem`
-- **Data flow**: UI → `AppNavigationState`/`ActiveGameStateManager` → navigation destinations and game creation
+- Entry points: iOS `GameHomeView`; watchOS `WatchGameCatalogView`
+- Navigation: iOS `NavigationStack` pushes to details; watchOS page-style catalog
+- Accessibility: Identifiers on cards and actions
+
+### Game Creation Flow
+
+- Entry points: Game Type Detail (primary), Preset actions (alternate)
+- Steps:
+  1. Select a game type from catalog/detail
+  2. If the selected type allows multiple team sizes, choose singles or doubles
+  3. Pick participants:
+     - Singles → select two players
+     - Doubles → select two teams (or compose teams from players)
+  4. Confirm setup and transition into Live Game where events are logged
+- Handoff: At confirmation, the app configures the live manager with the selected inputs and presents `LiveView`.
+
+## Data Model & Contracts
+
+- Referenced models: [[../models/model-GameTypePreset]], [[../models/model-GameVariation]]
+- Persistence: Read-only for lists; creation delegated to managers
+
+### Live manager configuration contract
+
+When starting a game, the following inputs are provided to the live manager:
+
+- `gameType`: selected game type
+- `teamSize`: singles or doubles (derived from the type’s allowed sizes or preset)
+- `participants`: selected players or teams for side 1 and side 2
+
+These inputs are consumed by `LiveView` and reflected in `ActiveGamePreviewBar`.
+
+## State Management & Concurrency
+
+- State: `AppNavigationState` for iOS; local `@State` for watchOS paging
+
+## Error States & Recovery
+
+- Show content unavailable if no game types available
+
+## Telemetry & Metrics
+
+- Events: selection, view impressions
+
+## Dependencies
+
+- Core services: models/services for types and variations; `LiveGameStateManager` for game configuration and live state
+- UI tokens: `DesignSystem`
+
+## Feature Flags & Configuration
+
+- None at v1.0
+
+## Edge Cases & Validation
+
+- Ensure deep link routes to Game Detail
+
+## Non-goals
+
+- Enforcing rules or scoring (handled in Active Game)
+
+## Version Differences
+
+| Version | Behavior changes  | UI updates             | Data schema       | Migration impact |
+| ------- | ----------------- | ---------------------- | ----------------- | ---------------- |
+| v0.3    | Baseline sections | Detail push            | Initial enums     | None             |
+| v0.6    | Author profiles   | Creator header         | Stable variations | None             |
+| v1.0    | Preset start flow | Bottom accessory start | N/A               | None             |
+| Future  | Templates         | Gallery                | Cloud types       | Staged           |
+
+### v0.3 Details
+
+- Changes: initial catalog and detail
+- Acceptance criteria: list and push to detail
+
+### v0.6 Details
+
+- Changes: author profiles integration
+- Acceptance criteria: creator header tap routes to profile
+
+### v1.0 Details
+
+- Changes: start flow via presets; improved navigation
+- Acceptance criteria: start from preset appears first in actions
+
+## Acceptance Criteria
+
+- Navigation to Game Detail from selection
+- Actions include start from preset
+- Starting a game follows: type → team size (if applicable) → participants → Live Game
+- Live manager receives `gameType`, `teamSize`, and selected participants
+- `ActiveGamePreviewBar` shows the chosen game type and participant names/colors
+
+## Code & References
+
+- Code: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Game/**`, `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/**`
+- Related docs: [[live-game]], [[variations]], [[player-team-management]]
+  - iOS: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Screens/LiveView.swift`
+  - iOS: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/App/Navigation/Components/ActiveGamePreviewBar.swift`
 
 ## Responsibilities
 
@@ -92,7 +193,7 @@
 - **Code**: `Pickleball Score Tracking/Views/Core/Game/GameList/GameHomeView.swift`, `.../GameSectionDetailView.swift`, `.../GameDetailView.swift`, `.../Components/Game/GamesHome/*`
 - **Related docs**: `docs/features/active-game.md`, `docs/features/variations.md`, `docs/features/game-type-creation.md`, `docs/features/author-profiles.md`, `docs/systems/ux/deep-linking.md`
 
-## Code path anchors
+## Code Path Anchors
 
 - `Pickleball Score Tracking/Views/Core/Game/GameList/GameHomeView.swift`
 - `Pickleball Score Tracking/Views/Core/Game/GameList/GameSectionDetailView.swift`

@@ -1,48 +1,96 @@
-# GameVariation Model (SwiftData)
+# GameVariation
 
-- Document name: GameVariation Model
-- Category: systems/data
-- Model: `GameVariation`
-- Persistence: SwiftData `@Model`
-- App versions: iOS/watchOS v0.3+
-- Status: draft
+- Document name: GameVariation
+- Category: model
+- Area: data
+- Audience & Owners: engineers; iOS/watchOS engineering
+- Last updated: 2025-09-28
+- Status: active
+- Version: v1.0
 
-## Summary
+## Purpose
 
-- Purpose: Persist rule and format customizations for games (team size, scoring, side-switching, etc.).
-- Scope: Attributes, enums for rules, validation helpers.
+- Persist rule and format customizations for games (team size, scoring, side-switching, etc.)
 
-## Structure
+## Schema
 
-- Type: `@Model public final class GameVariation`
-- Identity: `@Attribute(.unique) id: UUID`
-- Attributes: identity, `name`, `gameType`, team configuration, scoring rules, game rules, format options, flags (`isDefault`, `isCustom`, etc.), metadata, tags
-- Relationships: none outbound; referenced by `Game`
-- Enums: `ScoringType`, `ServingRotation`, `SideSwitchingRule` (value types, `Codable`, `Sendable`)
+| Field              | Type   | Required | Constraints | Description                     | Version |
+| ------------------ | ------ | -------- | ----------- | ------------------------------- | ------- |
+| id                 | UUID   | yes      | unique      | Primary identifier              | v0.3    |
+| name               | String | yes      | nonempty    | Variation name                  | v0.3    |
+| gameType           | enum   | yes      | —           | Associated game type            | v0.3    |
+| team configuration | struct | yes      | bounds      | Players per side, singles/teams | v0.3    |
+| scoringType        | enum   | yes      | —           | Rally/traditional, to N         | v0.3    |
+| servingRotation    | enum   | yes      | —           | Singles/teams rotation style    | v0.3    |
+| sideSwitchingRule  | enum   | no       | —           | When sides switch               | v0.3    |
+| flags              | struct | no       | —           | `isDefault`, `isCustom`, etc.   | v0.3    |
+| metadata           | struct | no       | —           | Tags and notes                  | v0.3    |
 
-## Persistence & Usage
+## Relationships
 
-- Create via `createValidated(...)` or direct init, then assign to `Game(gameVariation:)`.
-- Validate before save to ensure consistent rules.
+- Referenced by `Game`
 
-## Versioning
+## Indexes & Queries
 
-- v0.3: baseline customizable rules; referenced from `Game`.
+- Query by `gameType` and `name`; used to seed creation UIs
 
-## Deterministic Commands
+## Invariants & Validation Rules
 
-```bash
-cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && \
-xcodebuild -project "Pickleball Score Tracking.xcodeproj" -scheme "Pickleball Score Tracking" -destination "platform=iOS Simulator,name=iPhone 16" test
+- Validate team size bounds; enforce scoring/serve rule constraints
+
+## Serialization
+
+- SwiftData `@Model`; enums/value types `Codable`/`Sendable`
+
+## Migrations
+
+- Add new flags/options under new versions
+
+## Sample Instances
+
+```swift
+let variation = GameVariation(name: "Doubles 11", gameType: .doubles, scoringType: .to(11), servingRotation: .teams)
 ```
 
-```bash
-cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && \
-xcodebuild -project "Pickleball Score Tracking.xcodeproj" -scheme "Pickleball Score Tracking Watch App" -destination "platform=watchOS Simulator,name=Apple Watch Series 10 (46mm)" test
-```
+## Projections / DTOs
+
+- N/A
+
+## Persistence & Lifecycle
+
+- Created/edited in authoring; applied to `Game` on creation
+
+## Access Patterns & Performance
+
+- Precompute display strings for rules; avoid heavy logic in views
+
+## Version Differences
+
+| Version | Schema changes    | Defaults | Backfill | Migration impact |
+| ------- | ----------------- | -------- | -------- | ---------------- |
+| v0.3    | Baseline fields   | N/A      | N/A      | None             |
+| v0.6    | Add tags/metadata | nil      | N/A      | None             |
+| v1.0    | Stabilized fields | N/A      | N/A      | None             |
+
+### v0.3 Details
+
+- Changes: baseline rules
+
+### v0.6 Details
+
+- Changes: tags/metadata
+
+### v1.0 Details
+
+- Changes: documentation consolidation
+
+## References
+
+- Code: Core models; variation renderers in features
+- Related docs: [[../features/variations]], [[model-Game]]
 
 ## Validation checklist
 
-- Variation IDs stable; `Game` uses variation for defaults when present
-- Validation enforces bounds (scores, time limits, team size)
-- Tests cover creation, validation, and compatibility helpers
+- Schema documented and aligned with SwiftData
+- Migrations defined with safe defaults/backfills
+- Queries optimized and tested

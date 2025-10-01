@@ -1,8 +1,12 @@
-# Completed Game View
+# Completed Game View (Feature)
 
 - **Document name**: Completed Game View
-- **Category**: features
+- **Category**: feature
 - **Area**: iOS (primary), watchOS (lightweight detail)
+- **Audience & Owners**: engineers, designers; iOS/watchOS engineering
+- **Last updated**: 2025-09-28
+- **Status**: active
+- **Version**: v0.3
 
 ## Summary
 
@@ -18,12 +22,10 @@
 - **Status**: partial (v0.3 baseline in code; some sections scaffolded)
 - **Version**: v0.3
 
-## Architecture Context
+## User Stories & Flows (Feature)
 
-- **Layer**: presentation (detail views) | domain (metrics summarization) | data (history store + cloud offload)
-- **Entry points**: Tap a History card → Completed Game; optional watchOS compact detail
-- **Dependencies**: `SharedGameCore` storage/managers, `DesignSystem`, Statistics feature
-- **Data flow**: Fetch game + participants → compute simple stats → render; provide deep links with pre-applied filters
+- Open detail from a History card
+- Review participants, final scores, simple stats; jump to Statistics detail
 
 ## Responsibilities
 
@@ -59,11 +61,18 @@
 - Notes save persists and logs; share uses a link with a time‑limited token param (stubbed); archive/restore updates visibility; delete gated by confirmation.
 - No blocking operations in body; uses `DesignSystem` tokens.
 
-## Structure & Key Types
+## UI & Interaction Model
 
-- **Primary types**: `CompletedGameDetailView`, `SwiftDataGameManager` archive/restore/delete
-- **File locations**: iOS views under `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/*`; core models/services in `PickleballGameTrackerCorePackage/Sources/Core/*`
-- **Initialization**: Navigated from `GameHistoryView` card tap
+- Entry: History row tap → `CompletedGameDetailView`
+- Accessibility: Identifiers on actions; content unavailable states
+
+## Data Model & Contracts
+
+- Models: Completed `Game` with `isArchived` and notes; summary maintained
+
+## State Management & Concurrency
+
+- Views on `@MainActor`; archive/restore and delete confirmations
 
 ## Platform Sections (use as needed)
 
@@ -89,34 +98,46 @@
 - **Components**: Stat rows, participants list, notes editor, share action, archive/restore, delete
 - **Design System**: Consistent cards, colors by stat type
 
-## Systems Integration
+## Telemetry & Metrics
 
-- **Logging**: View impressions; notes saves; share; archive/restore; delete
-- **Sync**: Local records mirrored to cloud later; share links respect privacy
-- **Haptics**: Feedback on archive/restore and share
+- View impressions; notes saves; share; archive/restore; delete
 
-## Error Handling
+## Edge Cases & Validation
 
-- **Typed errors**: Notes save, delete, storage operations
-- **User surfaces**: Non-blocking alerts where appropriate; confirmation for delete
+- Non-blocking alerts for errors; confirmation for delete
 
 ## Testing & Performance
 
 - **Tests**: Notes persistence; share stub wiring; archive/restore visibility; deep link filters; delete flow
 - **Performance**: Efficient fetch descriptors; no heavy work in view bodies
 
-## Open Questions & Future Work
+## Version Differences
+
+| Version | Behavior changes   | UI updates       | Data schema    | Migration impact |
+| ------- | ------------------ | ---------------- | -------------- | ---------------- |
+| v0.3    | Baseline           | Detail actions   | Summary fields | None             |
+| v0.6    | Notes/share polish | Actions refined  | Added fields   | Low              |
+| v1.0    | Stabilized         | Deep-link polish | Stable         | None             |
+
+### v0.3 Details
+
+- Changes: baseline detail and actions
+
+### v0.6 Details
+
+- Changes: notes/share polish
+
+### v1.0 Details
+
+- Changes: deep-link polish
 
 - **Gaps**: Attachment support; richer timelines of points
 - **Planned extensions**: Timeline visualization; export PDF/snapshot; real share policy controls
 
 ## References
 
-- **Code**:
-  - PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/Screens/CompletedGameDetailView.swift
-  - PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataStorage.swift
-  - PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataGameManager.swift
-- **Related docs**: `docs/features/history.md`, `docs/features/statistics.md`, `docs/systems/data/persistence.md`, `docs/systems/ux/deep-linking.md`
+- Code: iOS `Features/History/Screens/CompletedGameDetailView.swift`; core storage/manager
+- Related docs: [[history]], [[statistics]], [[../systems/data/persistence]], [[../systems/ux/deep-linking]]
 
 ## Code path anchors
 
@@ -129,12 +150,7 @@
 - How are archive/restore and delete wired from the view into the manager?
 - How do storage queries exclude archived games from default history?
 
-## Validation checklist (must meet for acceptance)
+## Acceptance Criteria
 
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `NavigationStack`, `@Observable`/`@Bindable`
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: notes, share stub, archive/restore, deep link filters, delete covered
+- Modern SwiftUI patterns used; concurrency rules satisfied
+- Detail renders participants, scores, metrics; deep link to Statistics works

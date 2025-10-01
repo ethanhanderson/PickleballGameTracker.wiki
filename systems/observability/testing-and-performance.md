@@ -14,7 +14,7 @@
 
 - **Audience**: engineers, testers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
+- **Last updated**: 2025-09-29
 - **Status**: draft
 - **Version**: v0.3 baseline
 
@@ -49,6 +49,7 @@
 - **Models**: Test `Game` persistence and queries
 - **Container**: Use isolated stores for tests
 - **Storage**: Exercise all storage operations
+- **Test data**: Use `CompletedGameFactory` to generate realistic game fixtures for tests with flexible configuration
 
 ## State & Concurrency
 

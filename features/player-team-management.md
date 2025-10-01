@@ -1,8 +1,12 @@
-# Player & Team Management
+# Player & Team Management (Feature)
 
 - **Document name**: Player & Team Management
-- **Category**: features
+- **Category**: feature
 - **Area**: cross-cutting (iOS authoring; watchOS composition)
+- **Audience & Owners**: engineers, designers; iOS/watchOS engineering
+- **Last updated**: 2025-09-28
+- **Status**: active
+- **Version**: v1.0
 
 ## Summary
 
@@ -18,12 +22,12 @@
 - **Status**: implemented (v0.3)
 - **Version**: v0.3
 
-## Architecture Context
+## User Stories & Flows (Feature)
 
-- **Layer**: presentation (management UIs) | domain (profiles/teams/presets) | data (local-first; cloud-ready)
-- **Entry points**: iOS `Players & Teams` tab → Player/Team lists → Detail/Edit; iOS Game Detail actions → Start from Preset; watchOS catalog → Start Game sheet (Presets or New)
-- **Dependencies**: `SharedGameCore` storage/managers, `DesignSystem`, logging, persistence
-- **Data flow**: Create/edit/archive → persist → available in presets and start flows; history references archived players immutably
+- Create/edit/archive players and teams on iOS
+- Compose teams and start from presets on watchOS
+- Start a game from a preset from Game Detail
+  \- In game creation, select singles or doubles (when the chosen game type allows) and then pick the appropriate participants (two players for singles; two teams for doubles)
 
 ## Responsibilities
 
@@ -33,6 +37,7 @@
   - Presets: bind players/teams to a specific game type; editable and local to user
   - WatchOS: compose teams from existing players; start from preset or pick players/teams
   - Duplicates & archival: merge/ignore duplicate players; archive players/teams tied to history instead of hard-delete
+  - Game creation: provide participants based on selected team size (singles/doubles)
 - **Non-goals**:
   - Complex roster permissions
 
@@ -70,11 +75,19 @@
 - **Navigation**: Direct navigation to `IdentityDetailView` with shared identity pre-selected
 - **Not found handling**: Clear error message if shared player/team doesn't exist or isn't accessible
 
-## Structure & Key Types
+## UI & Interaction Model
 
-- **Primary types**: `PlayerProfile`, `TeamProfile`, `GameTypePreset`
-- **File locations**: Core models/services under `PickleballGameTrackerCorePackage/Sources/Core/*`; iOS tab views under `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Roster/*`
-- **Initialization**: Managers expose CRUD; views bind via `@Environment(\.modelContext)` and observable state
+- Entry: `Players & Teams` tab; Game Detail action group; watchOS catalog start sheet
+- Accessibility: Identifiers for identity cards, share buttons
+
+## Data Model & Contracts
+
+- Models: `PlayerProfile`, `TeamProfile`, `GameTypePreset`
+- Contracts: history references archived players immutably
+
+## State Management & Concurrency
+
+- Managers expose CRUD; views bind via `@Environment(\.modelContext)` and observable state
 
 ## Platform Sections (use as needed)
 
@@ -105,24 +118,28 @@
   - **Player sections**: Placeholder stats grid (Games Played, Win Rate, Points, Aces) for future integration; teams this player belongs to.
   - **Team sections**: Member list with mini avatars and skill labels; placeholder stats grid (Games Played, Win Rate, Total Points, Avg Score).
   - **Share functionality**: Toolbar share button (system share icon) generates shareable link; uses iOS share sheet for distribution.
-  - **Design system**: Uses `DesignSystem.Colors`, `DesignSystem.Typography`, `DesignSystem.Spacing`, rounded rectangles, and neutral surfaces; `.glassEffect` used in list sections.
+  - **Design system**: Uses `DesignSystem.Spacing`, `DesignSystem.CornerRadius`, SwiftUI colors and typography tokens, rounded rectangles, and neutral surfaces; `.glassEffect` used in list sections.
   - **Accessibility**: Combined header element (`rosterIdentity.header`), section IDs (`rosterIdentity.player.details`, `rosterIdentity.team.details`); avatar marked hidden for VoiceOver when decorative; share button labeled appropriately.
   - **State**: View isolated with `@MainActor`; data provided via navigational value and composed models; no direct storage access in the view.
   - **Previews**: Player and Team previews backed by `PreviewGameData` with `modelContainer`.
 - **Components**: Avatar/icon pickers (photo/library/files/SF Symbols/emoji with color), compatibility suggestions for teams, share button with system share icon
 - **Design System**: Use tokens; consistent cards/lists/forms
 
-## Systems Integration
+## Telemetry & Metrics
 
-- **Logging**: CRUD and merge events; preset usage; anonymous player flags (non-PII); share link generation and recipient opens
-- **Sync**: Local-first; mirror to cloud later; IDs stable for migration
-- **Haptics**: Feedback on merges, saves, start-from-preset, and share actions
-- **Deep Linking**: Integration with `DeepLinkResolver` for shared player/team links; maps to identity detail views
+- CRUD and merge events; preset usage; share link generation and opens
 
-## Error Handling
+## Dependencies
 
-- **Typed errors**: Validation, media import failures, merge conflicts; `LocalizedError`
-- **User surfaces**: Inline field errors, conflict resolution sheets
+- Core storage/managers, `DesignSystem`, deep linking
+
+## Feature Flags & Configuration
+
+- Sharing flows introduced at v0.6
+
+## Edge Cases & Validation
+
+- Conflict resolution sheets; inline field errors
 
 ## Testing & Performance
 
@@ -158,12 +175,7 @@
 - **Code**: Core models/services; iOS views (`RosterView`, `RosterIdentityCard`, `IdentityDetailView`, `ArchiveView`)
 - **Related docs**: `docs/features/games.md`, `docs/systems/data/persistence.md`, `docs/systems/runtime/state-management.md`, `docs/systems/ux/deep-linking.md`
 
-## Validation checklist (must meet for acceptance)
+## Acceptance Criteria
 
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `NavigationStack`, `@Observable`/`@Bindable`
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: CRUD, merge, presets, archival referenced by history covered
+- Modern SwiftUI patterns used; concurrency rules satisfied
+- CRUD flows work; presets bind; archive/restore respected by history

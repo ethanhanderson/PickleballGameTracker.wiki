@@ -1,8 +1,12 @@
-# Search Feature
+# Search (Feature)
 
-- **Document name**: Search Feature
-- **Category**: features
+- **Document name**: Search
+- **Category**: feature
 - **Area**: iOS (tab with trailing `.search` role)
+- **Audience & Owners**: engineers; iOS engineering
+- **Last updated**: 2025-09-28
+- **Status**: active
+- **Version**: v1.0
 
 ## Summary
 
@@ -18,12 +22,11 @@
 - **Status**: draft
 - **Version**: v0.3 baseline
 
-## Architecture Context
+## User Stories & Flows (Feature)
 
-- **Layer**: presentation with local utility for fuzzy filtering
-- **Entry points**: `GameSearchView`
-- **Dependencies**: `FuzzySearchUtility`, `DesignSystem`, `AppNavigationState`
-- **Data flow**: Input text → filter via utility → show results → navigate to detail; recent searches persisted locally
+- Search for a game type by name or tag
+- See recent searches and clear them
+- Open Game Detail from a result
 
 ## Responsibilities
 
@@ -33,21 +36,26 @@
 - **Non-goals**:
   - Full-text search over stored games (future system-level search)
 
-## Structure & Key Types
+## UI & Interaction Model
 
-- **Primary types**: `GameSearchView`, components (`SearchResultsList`, `RecentSearchesSection`, `CustomContentUnavailableView`), utility (`FuzzySearchUtility`)
-- **File locations**: `Pickleball Score Tracking/Views/Core/Search/GameSearchView.swift`, `.../Views/Components/UI/*`
-- **Initialization**: Injects `AppNavigationState`; uses `@State` for search text/history
+- Entry: `GameSearchView`
+- Accessibility: Identifiers on search field, result rows, and clear button
 
-## Platform Sections (use as needed)
+## Data Model & Contracts
 
-- **iOS**: Search tab with dedicated `NavigationStack`
+- `GameType` searchable fields; fuzzy match utility
 
-## Data & Persistence
+## State Management & Concurrency
 
-- **Models**: `GameType`
-- **Container**: N/A
-- **Storage**: Recent searches persisted via user defaults or local state (as implemented)
+- Debounced filtering on main actor; local persistence for recents
+
+## Telemetry & Metrics
+
+- Events: searches, selections
+
+## Dependencies
+
+- `FuzzySearchUtility`, `DesignSystem`, `AppNavigationState`
 
 ## State & Concurrency
 
@@ -62,40 +70,39 @@
 - **Components**: Results list and recent searches section
 - **Design System**: All styling via tokens
 
-## Systems Integration
+## Feature Flags & Configuration
 
-- **Logging**: Search started, selection, and navigation events
-- **Sync**: Not applicable
-- **Haptics**: Optional feedback on selection
+- None at v1.0
 
-## Error Handling
+## Edge Cases & Validation
 
-- **Typed errors**: N/A
-- **User surfaces**: Empty state and no-results state with guidance
+- Empty state and no-results state with guidance
 
 ## Testing & Performance
 
 - **Tests**: Fuzzy search correctness, recent history management, navigation events
 - **Performance**: Debounced filtering; light UI
 
-## Open Questions & Future Work
+## Version Differences
 
-- **Gaps**: Cross-feature search (history, variations) could be added later
-- **Planned extensions**: Federated search across local/cloud after v0.6
+| Version | Behavior changes | UI updates        | Data schema | Migration impact |
+| ------- | ---------------- | ----------------- | ----------- | ---------------- |
+| v0.3    | Baseline search  | Basic list        | N/A         | None             |
+| v0.6    | Recents          | Clear button      | Local store | Low              |
+| v1.0    | Stabilized flows | Identifiers added | N/A         | None             |
+
+### v1.0 Details
+
+- Changes: aligned to template; clarified contracts
 
 ## References
 
-- **Code**: `Pickleball Score Tracking/Views/Core/Search/GameSearchView.swift`, `.../Views/Components/UI/*`
-- **Related docs**: `docs/features/games.md`
+- **Code**: Search view and components
+- **Related docs**: [[games]]
 
 ---
 
-## Validation checklist (must meet for acceptance)
+## Acceptance Criteria
 
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `NavigationStack`, `@Observable`/`@Bindable`
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, concurrency, and core UI behaviors covered
+- Modern SwiftUI patterns used; concurrency rules satisfied
+- Search filters quickly; recents manageable; navigation works

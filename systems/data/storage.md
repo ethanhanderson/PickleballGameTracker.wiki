@@ -1,84 +1,44 @@
-# Storage (SwiftDataStorage)
+# Storage Layer (Protocols, Repository, Stores)
 
-- **Document name**: Storage (SwiftDataStorage)
-- **Category**: systems
-- **Area**: SharedGameCore
+- Document name: Storage
+- Category: system
+- Area: data
+- Audience & Owners: engineers; iOS/watchOS engineering
+- Last updated: 2025-09-28
+- Status: active
+- Version: v1.0
 
 ## Summary
 
-- **Purpose**: Define the storage API contract and concrete implementation for data operations.
-- **Scope**: `SwiftDataStorageProtocol` and `SwiftDataStorage` details; excludes container config.
-- **Outcome**: Readers can use and extend storage operations correctly.
+- Purpose: Define the typed storage surface built on SwiftData, including the protocol, repository primitive, and feature-oriented stores.
+- Scope: v1 storage only; future statistics/cloud endpoints out of scope.
 
-## Audience & Owners
+## Components
 
-- **Audience**: engineers, testers
-- **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-09-17
-- **Status**: draft
-- **Version**: v0.3 baseline
+- SwiftDataStorageProtocol: typed async CRUD/query APIs; maintenance utilities.
+- SwiftDataRepository<T: PersistentModel>: reusable CRUD primitive.
+- SwiftDataStorage: concrete implementation using `ModelContext`, `FetchDescriptor`, predicates, sorts, limits.
+- Stores:
+  - GameStore: summaries listing, hydrate full `Game` by id, write `GameSummary` on completion.
+  - RosterStore: players/teams/presets lifecycle (create/update/archive/delete/search).
 
-## Architecture Context
+## Error Handling & Logging
 
-- **Layer**: data
-- **Entry points**: `SwiftDataStorageProtocol`, `SwiftDataStorage`, repository wrappers (`GameStore`, `RosterStore`) and business manager (`SwiftDataGameManager`)
-- **Dependencies**: SwiftData, logging
-- **Data flow**: App managers call storage methods that use `ModelContainer.mainContext`.
+- Errors surfaced as `CoreError` with `LocalizedError` for user surfaces.
+- All operations logged via `LoggingService` with structured metadata (counts, latency, categories).
 
-## Responsibilities
+## Concurrency & Access
 
-- **Core responsibilities**:
-  - Provide typed async APIs for CRUD, search, and statistics
-  - Maintain `GameSummary` projection on completion
-  - Emit structured logging for operations
-- **Non-goals**:
-  - UI-specific formatting or navigation
-
-## Structure & Key Types
-
-- **Primary types**: `SwiftDataStorageProtocol`, `SwiftDataStorage`, `StorageError`, `ContainerStatistics`, `PurgeOptions`, `PurgeResult`, `IntegrityReport`, `GameStore`, `RosterStore`
-- **File locations**: `PickleballGameTrackerCorePackage/Sources/Core/Data/Persistence/*`
-- **Initialization**: `SwiftDataStorage.shared` uses `SwiftDataContainer.shared`
-
-## Data & Persistence
-
-- **Models**: `Game` primary; `GameSummary` maintained for completed games
-- **Container**: Accesses `ModelContainer.mainContext`
-- **Operations**: Uses `FetchDescriptor<T>` with predicates/sorts/limits; saves explicitly and logs latency. `GameStore` writes `GameSummary` on completion; `RosterStore` manages Player/Team/Preset CRUD.
-
-## State & Concurrency
-
-- **UI isolation**: `@MainActor` API
-- **Actors/Sendable**: Result and error types are `Sendable`
-
-## Logging & Metrics
-
-- Emits events: `saveStarted/saveSucceeded`, `loadStarted/loadSucceeded`, `loadFailed`, with counts and `latencyMs` metadata
-- Reset/maintenance operations log affected counts and reasons
-
-## Error Handling
-
-- **Typed errors**: `StorageError` provides user‑facing `LocalizedError` messages
-- **User surfaces**: Apps display via their error views
-
-## Maintenance Utilities
-
-- **Purge**: Remove archived or all games by flags/age (see `PurgeOptions`)
-- **Integrity**: Detect orphan summaries; repair relationships
-- **Compaction**: Optional vacuum/maintenance
+- UI code never receives raw contexts; only typed store/managers APIs.
+- Public entry points are `@MainActor`; background work is isolated.
 
 ## References
 
-- **Code**: `Core/Data/Persistence/SwiftDataStorage*.swift`, `Core/Data/Persistence/SwiftDataContainer.swift`
-- **Related docs**: `systems/data/persistence.md`, `systems/data/modeling.md`, `systems/observability/logging.md`
+- Related: [[systems/data/persistence]], [[architecture/shared-core]], [[systems/observability/logging]]
+- Code: `Core/Data/Storage/**`, `Core/Data/Stores/**`
 
----
+## Validation checklist
 
-## Validation checklist (must meet for acceptance)
-
-- **Swift 6 strict**; no concurrency warnings
-- **UI on `@MainActor`**; types are **`Sendable`**
-- **Modern SwiftUI**: `@Query` only for simple view lists; storage for complex ops
-- **SwiftData**: single app-level container via `SwiftDataContainer`
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, purge, integrity, and summary write/read paths covered
+- Protocol surface matches shipped v1 scope
+- Typed errors and logs emitted for operations
+- History lists backed by summaries; drill-in hydrates full `Game`

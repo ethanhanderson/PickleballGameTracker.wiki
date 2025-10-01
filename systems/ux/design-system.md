@@ -2,134 +2,119 @@
 
 - **Document name**: Design System
 - **Category**: systems
-- **Area**: SharedGameCore
+- **Area**: Core/Foundation/DesignSystem
 
 ## Summary
 
-- **Purpose**: Define semantic tokens and usage patterns for styling across platforms.
-- **Scope**: Tokens (colors, typography, spacing) and component helpers; excludes per-feature UI.
-- **Outcome**: Consistent, maintainable styling without hardcoded values.
+- **Purpose**: Provide only the tokens and utilities that Apple does not already supply as system tokens.
+- **Scope**: Size-scale tokens (spacing, corner radius) and cross-view SwiftUI modifiers that use those tokens.
+- **Non-goals**: Color tokens, typography tokens, per-component tokens/utilities; duplicating system-provided roles or materials.
+- **Outcome**: Consistent, minimal, maintainable foundations that compose cleanly with SwiftUI’s built-in tokens.
 
-## Audience & Owners
+### Audience & Owners
 
 - **Audience**: engineers, designers
 - **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
-- **Status**: draft
-- **Version**: v0.3 baseline
+- **Last updated**: 2025-09-25
+- **Status**: active
+- **Version**: vNext (Apple-first tokens)
 
-## Architecture Context
+### Architecture Context
 
 - **Layer**: presentation foundation
-- **Entry points**: `SharedGameCore.DesignSystem`
+- **Entry points**: `DesignSystem` (Core package) - main enum containing all design tokens
 - **Dependencies**: SwiftUI
-- **Data flow**: N/A
-
-## Responsibilities
-
-- **Core responsibilities**:
-  - Provide semantic colors, typography, spacing, and button/layout helpers
-  - Offer platform-aware variants via conditional compilation
-- **Non-goals**:
-  - Hardcoded styling in feature views
-
-## Structure & Key Types
-
-- **Primary types**: `DesignSystem` (nested types `Colors`, `Typography`, `Spacing`)
-- **File locations**: `SharedGameCore/Sources/SharedGameCore/DesignSystem.swift`
-- **Initialization**: Static access; imported as `typealias DesignSystem = SharedGameCore.DesignSystem`
-
-### Color tokens (semantic and utilities)
-
-- Brand
-  - `primary`, `primaryLight`, `primaryDark` (tied to AccentColor — system green) [iOS/watchOS]
-- Accents
-  - `secondary`, `tertiary` (+ `Light`/`Dark`), `info`
-- Semantic
-  - `success` (= `primary`), `warning`, `error`
-  - `paused` (neutral for paused/disabled states)
-- Surfaces & Text
-  - `surface`, `surfaceSecondary`, `surfaceTertiary`
-  - `neutralSurface`, `neutralBorder`
-  - `textPrimary`, `textSecondary`, `textTertiary`
-- Container fills (platform-aware)
-  - `containerFillSecondary` (iOS: `.secondarySystemBackground`)
-  - `containerFillTertiary` (iOS: `.tertiarySystemFill`)
-  - watchOS provides neutral fallbacks
-- Overlays & utilities
-  - `overlay`, `overlayLight`, `clear`, `transparent`
-- Rule UI helpers
-  - `rulePositive` (success), `ruleCaution` (warning), `ruleNegative` (error), `ruleInfo` (info)
-- Feature utilities
-  - `gameType(_:)` → maps `GameType` to a semantic accent (recreational→success, tournament→warning, training→info, social→tertiary, custom→secondary)
-
-### Usage guidance
-
-- Always use `DesignSystem.Colors.*` instead of hardcoded `Color.*` or `Color(._)`.
-- Prefer semantic tokens over raw hues. Example: use `success` instead of `green`.
-- For disabled/paused affordances, use `paused` rather than arbitrary gray.
-- For glass/background fills, use `containerFillSecondary`/`containerFillTertiary` so watchOS/iOS adapt appropriately.
-- For game-themed accents, use `gameType(type)` instead of `type.color` or hardcoded values.
-
-## Platform Sections (use as needed)
-
-- **SharedGameCore**: Owns tokens and platform variants
-- **iOS/watchOS**: Consume tokens in all views/components
-
-## Data & Persistence
-
-- **Models**: N/A
-- **Container**: N/A
-- **Storage**: N/A
-
-## State & Concurrency
-
-- **UI isolation**: N/A
-- **Observable state**: N/A
-- **Actors/Sendable**: N/A
-
-## Navigation & UI
-
-- **Patterns**: Use tokens instead of hardcoded values; apply semantic roles
-- **Destinations**: N/A
-- **Components**: Button/layout helpers. Follow component sizing guidance in `docs/architecture/overview.md#project-structure-code-map` — avoid micro-components; extract only when the view represents a coherent chunk (typically 5+ elements and/or nested groups) or is reused across screens.
-- **Design System**: Central source of truth
-
-## Systems Integration
-
-- **Logging**: N/A
-- **Sync**: N/A
-- **Haptics**: N/A
-
-## Error Handling
-
-- **Typed errors**: N/A
-- **User surfaces**: N/A
-
-## Testing & Performance
-
-- **Tests**: Presence and basic rendering of tokens
-- **Performance**: Token access is static and cheap
-
-## Open Questions & Future Work
-
-- **Gaps**: Additional components (forms, list styles)
-- **Planned extensions**: Dark mode variants and accessibility tuning
-
-## References
-
-- **Code**: `SharedGameCore/DesignSystem.swift`
-- **Related docs**: `docs/features/*`
+- **Data flow**: None
 
 ---
 
-## Validation checklist (must meet for acceptance)
+## High-level specification
 
-- Baseline validation: see `docs/systems/observability/validation-baseline.md`
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `NavigationStack`, `@Observable`/`@Bindable` where applicable
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, concurrency, and core UI behaviors covered
+- **Apple-first**: Use SwiftUI’s own tokens for colors, typography, and materials (e.g., `.font(.title2)`, `.foregroundStyle(.primary)`, `.background(.regularMaterial)`).
+- **Tokens-only where missing**: We define size scales for spacing and corner radii using generic scale tokens: `xs`, `sm`, `md`, `lg`, `xl`, `xxl`, `xxxl`. No semantic tokens are used to maintain flexibility and avoid premature abstraction.
+- **Utilities as modifiers**: Cross-view layout patterns are expressed as SwiftUI view modifiers that internally use our tokens (e.g., `screenPadding()`, `sectionSpacing()`).
+- **Local component concerns**: Components do not receive their own tokens; private component details remain local.
+- **Naming**: Tokens use generic size names; utilities are intent-named and parameter-light.
+- **Accessibility & platform alignment**: Utilities must preserve Dynamic Type behavior, minimum tap targets, and system look-and-feel.
+
+Validation checklist
+
+- Uses SwiftUI system roles for typography/colors.
+- Uses `DesignSystem.Spacing`/`DesignSystem.CornerRadius` scale tokens (`xs`, `sm`, `md`, `lg`, `xl`, `xxl`, `xxxl`) instead of magic numbers.
+- Shared layouts use the provided modifiers (`screenPadding()`, `sectionSpacing()`, etc.).
+- No per-component tokens introduced.
+- No semantic tokens used; only scale tokens for maximum flexibility.
+
+---
+
+## Per-category knowledge
+
+### Spacing tokens
+
+- **Scale (min → max)**: `xs` → `xxxl`
+  - Values: `xs=4`, `sm=8`, `md=16`, `lg=24`, `xl=32`, `xxl=48`, `xxxl=64`.
+- **Usage**:
+  - Use `DesignSystem.Spacing.*` for all spacing needs.
+  - Choose the appropriate scale token based on visual hierarchy and layout requirements.
+  - Prefer utilities for repeated patterns (see Utilities below).
+
+### Corner radius tokens
+
+- **Scale (min → max)**: `xs` → `xxxl`
+  - Values: `xs=4`, `sm=8`, `md=12`, `lg=16`, `xl=20`, `xxl=24`, `xxxl=32`.
+- **Usage**:
+  - Use `DesignSystem.CornerRadius.*` for all corner radius needs.
+  - Choose the appropriate scale token based on visual hierarchy and component type.
+
+### Utilities (SwiftUI modifiers)
+
+- **Design principles**:
+
+  - Implemented as `View` extensions.
+  - Should have zero or minimal parameters; values derive from tokens.
+  - Must not re-specify colors or type; compose with system tokens in views.
+
+- **Standard utilities** (available today):
+
+  - `screenPadding()` → horizontal padding using `Spacing.xl`.
+  - `sectionSpacing()` → vertical spacing using `Spacing.lg`.
+  - `headerSpacing()` → top spacing using `Spacing.xl`.
+  - `footerSpacing()` → bottom spacing using `Spacing.xl`.
+  - `majorSectionSpacing()` → larger vertical separation using `Spacing.lg`.
+  - `viewContainerBackground()` → applies brand gradient for navigation container background.
+
+- **Usage guidance**:
+  - Use system text and color tokens directly (e.g., `.font(.title2)`, `.foregroundStyle(.primary)`).
+  - Apply spacing/radius via scale tokens (`xs`, `sm`, `md`, `lg`, `xl`, `xxl`, `xxxl`); extract repeated patterns with utilities.
+  - Avoid magic numbers; prefer the nearest scale token size.
+
+---
+
+## Examples
+
+```swift
+VStack(spacing: DesignSystem.Spacing.md) {
+  Text("Statistics")
+    .font(.title2)                 // Apple token
+    .foregroundStyle(.primary)     // Apple token
+
+  StatsContent()
+    .padding(DesignSystem.Spacing.lg)  // scale token
+    .clipShape(RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.md))  // scale token
+}
+.screenPadding()                    // utility uses scale token (xl)
+.sectionSpacing()                   // utility uses scale token (lg)
+```
+
+---
+
+## References
+
+- **Code**:
+  - `Core/Foundation/DesignSystem/DesignSystem.swift` (main design system enum with scale tokens: xs, sm, md, lg, xl, xxl, xxxl)
+  - `Core/Foundation/DesignSystem/ViewExtensions.swift` (layout utilities and view modifiers)
+  - `Core/Foundation/DesignSystem/Accessibility.swift` (accessibility utilities)
+
+## Out of scope
+
+- Color, typography, and materials are provided by SwiftUI. Use system tokens directly in views.

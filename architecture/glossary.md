@@ -1,66 +1,104 @@
 # Glossary — Core Types and Paths
 
-- Purpose: Quick reference for domain/types and where to find their code.
-- Scope: High-signal list; link to files and related docs.
+- Document name: Glossary — Core Types and Paths
+- Category: technical-detail
+- Area: cross-cutting
+- Audience & Owners: engineers; iOS/watchOS engineering
+- Last updated: 2025-09-28
+- Status: active
+- Version: v1.0
 
-## Models (SwiftData `@Model`)
+## Problem Statement
 
-- Game: `SharedGameCore/Sources/SharedGameCore/Models/Game.swift`
-- GameType: `SharedGameCore/Sources/SharedGameCore/Models/GameType.swift`
-- GameVariation: `SharedGameCore/Sources/SharedGameCore/Models/GameVariation.swift`
-- User: `SharedGameCore/Sources/SharedGameCore/Models/User.swift`
+- Provide a quick reference for domain types and where to find their code and related docs.
 
-## Services (SharedGameCore)
+## Constraints & Assumptions
 
-- SwiftDataContainer: `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataContainer.swift`
-- SwiftDataStorageProtocol: `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataStorageProtocol.swift`
-- SwiftDataStorage: `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataStorage.swift`
-- SwiftDataGameManager: `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataGameManager.swift`
-- ActiveGameStateManager: `SharedGameCore/Sources/SharedGameCore/Services/ActiveGameStateManager.swift`
-- ActiveGameSyncService: `SharedGameCore/Sources/SharedGameCore/Services/ActiveGameSyncService.swift`
-- HapticFeedbackService: `SharedGameCore/Sources/SharedGameCore/Services/HapticFeedbackService.swift`
+- High-signal links only; keep concise and skimmable
 
-## Logging
+## References (by area)
 
-- LoggingService & sinks: `SharedGameCore/Sources/SharedGameCore/Services/Logging/*`
-- Docs: `docs/systems/observability/logging.md`
+### Models (SwiftData `@Model`)
 
-## Navigation
+- Game: `PickleballGameTrackerCorePackage/Sources/Core/Domain/Models/Game.swift`
+- GameType: `PickleballGameTrackerCorePackage/Sources/Core/Domain/Models/GameType.swift`
+- GameVariation: `PickleballGameTrackerCorePackage/Sources/Core/Domain/Models/GameVariation.swift`
+- PlayerProfile: `PickleballGameTrackerCorePackage/Sources/Core/Domain/Models/PlayerProfile.swift`
+- TeamProfile: `PickleballGameTrackerCorePackage/Sources/Core/Domain/Models/TeamProfile.swift`
 
-- iOS AppNavigation: `Pickleball Score Tracking/Views/Infrastructure/Navigation/AppNavigationView.swift`
-- Destinations: `Pickleball Score Tracking/Views/Infrastructure/Navigation/NavigationTypes.swift`, `.../GameSectionDestination.swift`
-- Docs: `docs/systems/ux/navigation.md`
+### Services (Core)
 
-## Design System
+- SwiftDataContainer: `PickleballGameTrackerCorePackage/Sources/Core/Data/SwiftDataContainer.swift`
+- SwiftDataStorageProtocol: `PickleballGameTrackerCorePackage/Sources/Core/Data/SwiftDataStorageProtocol.swift`
+- SwiftDataStorage: `PickleballGameTrackerCorePackage/Sources/Core/Data/SwiftDataStorage.swift`
+- SwiftDataGameManager: `PickleballGameTrackerCorePackage/Sources/Core/Application/SwiftDataGameManager.swift`
+- LiveGameStateManager: `PickleballGameTrackerCorePackage/Sources/Core/Application/LiveGameStateManager.swift`
+- ActiveGameSyncService: `PickleballGameTrackerCorePackage/Sources/Core/Platform/ActiveGameSyncService.swift`
+- HapticFeedbackService: `PickleballGameTrackerCorePackage/Sources/Core/Platform/HapticFeedbackService.swift`
 
-- Tokens: `SharedGameCore/Sources/SharedGameCore/DesignSystem.swift`
-- Docs: `docs/systems/ux/design-system.md`
+### Logging
 
-## Persistence & Storage
+- LoggingService & sinks: `PickleballGameTrackerCorePackage/Sources/Core/Foundation/Logging/*`
+- Doc: `systems/observability/logging.md`
 
-- Container: `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataContainer.swift`
-- Storage API: `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataStorageProtocol.swift`
-- Storage impl: `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataStorage.swift`
-- Docs: `docs/systems/data/persistence.md`, `docs/systems/data/storage.md`
+### Navigation
 
-## State & Sync
+- iOS AppNavigation: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/App/Navigation/AppNavigationView.swift`
+- Destinations: `.../Features/Navigation/*`
+- Doc: `systems/ux/navigation.md`
 
-- State managers: `SharedGameCore/Sources/SharedGameCore/Services/SwiftDataGameManager.swift`, `.../ActiveGameStateManager.swift`
-- Sync: `SharedGameCore/Sources/SharedGameCore/Services/ActiveGameSyncService.swift`
-- Docs: `docs/systems/runtime/state-management.md`, `docs/systems/runtime/sync.md`
+### Design System
 
-## Features (selected entry points)
+- Tokens: `PickleballGameTrackerCorePackage/Sources/Core/Foundation/DesignSystem.swift`
+- Doc: `systems/ux/design-system.md`
 
-- Active Game: `Pickleball Score Tracking/Views/Core/Game/ActiveGame/ActiveGameView.swift` (iOS), `Pickleball Score Tracking Watch App/Views/WatchActiveGameView.swift`
-- History: `Pickleball Score Tracking/Views/Core/History/GameHistoryView.swift`
-- Completed Game: `docs/features/completed-game-view.md` (doc), views under `.../Views/Core/History/*`
-- Statistics: `docs/features/statistics.md` (doc), iOS views under `.../Views/Core/...` (to be added)
-- Author Profiles: `docs/features/author-profiles.md`
+### Persistence & Storage
 
-## Errors & Telemetry
+- Container: `.../Data/SwiftDataContainer.swift`
+- Storage API: `.../Data/SwiftDataStorageProtocol.swift`
+- Storage impl: `.../Data/SwiftDataStorage.swift`
+- Docs: `systems/data/persistence.md`, `systems/data/storage.md`
 
-- Error handling doc: `docs/systems/observability/error-and-telemetry.md`
+### State & Sync
 
-## Testing & Performance
+- State managers: `.../Application/SwiftDataGameManager.swift`, `.../Application/LiveGameStateManager.swift`
+- Sync: `.../Platform/ActiveGameSyncService.swift`
+- Docs: `systems/runtime/state-management.md`, `systems/runtime/sync.md`
 
-- Doc: `docs/systems/observability/testing-and-performance.md`
+### Features (selected entry points)
+
+- Active Game: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Screens/LiveView.swift` (iOS), `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/WatchActiveGameView.swift`
+- History: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/Screens/GameHistoryView.swift`
+- Completed Game: `features/completed-game-view.md`
+- Statistics: `features/statistics.md`
+- Author Profiles: `features/author-profiles.md`
+
+### Errors & Telemetry
+
+- Error handling: `systems/observability/error-and-telemetry.md`
+
+### Testing & Performance
+
+- Doc: `systems/observability/testing-and-performance.md`
+
+## Version Differences
+
+| Version | Contract changes | Behavior changes | Risks | Migration impact |
+| ------- | ---------------- | ---------------- | ----- | ---------------- |
+| v0.3    | Initial listing  | N/A              | Low   | N/A              |
+| v0.6    | Add live manager | Link updates     | Low   | None             |
+| v1.0    | Consolidation    | Current paths    | Low   | None             |
+
+### v1.0 Details
+
+- Changes: Updated paths to current package structure; consolidated manager names
+- Acceptance criteria: Links resolve; page remains concise
+
+## References
+
+- Related docs: [[architecture/overview]], [[systems/README]]
+
+## Validation checklist
+
+- Contracts validated by spot-checking links
+- Content remains concise and skimmable

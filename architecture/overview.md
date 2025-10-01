@@ -1,148 +1,159 @@
 # Architecture Overview
 
-- **Document name**: Architecture Overview
-- **Category**: architecture
-- **Area**: cross-cutting
+- Document name: Architecture Overview
+- Category: architecture
+- Area: cross-cutting
+- Audience & Owners: engineers; iOS/watchOS engineering
+- Last updated: 2025-09-29
+- Status: active
+- Version: v1.0
 
 ## Summary
 
-- **Purpose**: Provide a high-level map of layers, boundaries, and data flow across iOS, watchOS, and `SharedGameCore`.
-- **Scope**: Cross-platform architecture and boundaries; excludes feature specifics (see `docs/features/`) and system deep-dives (see `docs/systems/`).
-- **Outcome**: Readers understand where responsibilities live and how data moves through the system.
+- Purpose: High-level map of layers, boundaries, and data flow across iOS, watchOS, and Core.
+- Scope: Cross-platform architecture and boundaries; excludes feature specifics and deep system configuration.
+- Outcome: Readers understand responsibilities and how data moves through the system.
 
-## Audience & Owners
+## Context & Diagram
 
-- **Audience**: engineers, testers
-- **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
-- **Status**: draft
-- **Version**: v0.3 baseline (notes for v0.6/v1.0 where relevant)
+- Multi-package workspace: thin app targets compose Swift packages that own features and business logic.
 
-- **Layer**: presentation (SwiftUI views) | domain (managers, rules) | data (SwiftData storage)
-- **Entry points**: `PickleballGameTrackerApp.swift` (iOS app shell), `PickleballGameTrackerWatchApp.swift` (watchOS app shell)
-- **Dependencies**: SwiftUI, SwiftData, `SharedGameCore`, SwiftCharts
-- **Data flow**: UI → `SwiftDataGameManager`/`ActiveGameStateManager` → `SwiftDataStorage` → SwiftData store; events via `LoggingService`; device sync via `ActiveGameSyncService`; Statistics aggregates derived metrics (Overview of grouped stat cards → per‑stat Detail). In v0.3, History displays all local completed games (archived hidden by default) with an Archive screen accessible from the toolbar; lazy/infinite loading and offload to cloud are deferred to v0.6. Completed Game deep links open a specific Statistics Detail with filters applied.
+```text
+# High-level code map
+PickleballGameTracker/                  # iOS app shell (thin)
+  PickleballGameTrackerApp.swift        # @main, composes package features
+
+PickleballGameTrackerWatch/             # watchOS app shell (thin)
+  PickleballGameTrackerWatchApp.swift   # @main, composes watch package
+
+PickleballGameTrackerPackage/
+  Sources/GameTrackerFeature/           # iOS features/UI composition
+
+PickleballGameTrackerWatchPackage/
+  Sources/GameTrackerWatchFeature/      # watchOS features/UI composition
+
+PickleballGameTrackerCorePackage/
+  Sources/GameTrackerCore/              # models, services, storage, logging, sync
+```
+
+## Layers & Boundaries
+
+- Presentation layer: SwiftUI views, navigation, composition in platform packages
+- Domain layer: managers/services and rules in Core
+- Data layer: SwiftData storage, stores, DTOs in Core
+- Cross-cutting: logging, haptics, sync, design system in Core
+
+## Entry Points
+
+- iOS: `PickleballGameTracker/PickleballGameTrackerApp.swift`
+- watchOS: `PickleballGameTrackerWatch/PickleballGameTrackerWatchApp.swift`
+- Package composition roots: platform `App/` and `Core/` folders
+
+## Dependencies
+
+- Frameworks: SwiftUI, SwiftData, OSLog, WatchConnectivity (sync), SwiftCharts (optional)
+- Internal packages: PickleballGameTrackerPackage, PickleballGameTrackerWatchPackage, PickleballGameTrackerCorePackage
+
+## Data Flow
+
+- UI → `LiveGameStateManager` → `SwiftDataGameManager` → `SwiftDataStorage` → SwiftData `ModelContainer`.
+- Events via `LoggingService`; device sync via `ActiveGameSyncService`.
+- History lists use `GameSummary` projection; drill‑in hydrates full `Game`.
+
+### Game creation handoff (type → team size → participants → live)
+
+- Selection happens in Features (Games, Player & Team Management): choose a game type, then team size (singles/doubles) if allowed by the type, then pick players or teams. That configuration is passed to `LiveGameStateManager`, which instantiates the game and presents `LiveView`. `LiveGameMiniPreview` mirrors the configured type and participants.
 
 ## Responsibilities
 
-- **Core responsibilities**:
+- Core responsibilities:
   - Define layered boundaries and platform responsibilities
-  - Centralize shared logic in `SharedGameCore` with strict concurrency
-- **Non-goals**:
-  - Feature UI details (see `docs/features/`)
-  - Deep system configuration (see `docs/systems/`)
+  - Centralize shared logic in Core with strict concurrency
+- Non-goals:
+  - Feature UI details (see features)
+  - Deep system configuration (see systems)
 
 ## Structure & Key Types
 
-- **Primary types**:
-  - Presentation: `AppNavigationView`, `GameHomeView`, `GameHistoryView`, `GameSearchView`, `ActiveGameView` (iOS); `WatchGameCatalogView`, `WatchActiveGameView` (watchOS)
-  - Domain: `SwiftDataGameManager`, `ActiveGameStateManager`
-  - Data: `SwiftDataContainer`, `SwiftDataStorageProtocol`, `SwiftDataStorage`
-- **File locations**: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/...`, `PickleballGameTrackerWatchPackage/Sources/WatchFeature/...`, `SharedGameCore/Sources/SharedGameCore/...`
-- **Initialization**: Single SwiftData container injected via `.modelContainer(SwiftDataContainer.shared.modelContainer)` in both app targets
+- Presentation: app Screens/Components per platform package
+- Domain: `LiveGameStateManager`, `SwiftDataGameManager`
+- Data: `SwiftDataContainer`, `SwiftDataStorageProtocol`, `SwiftDataStorage`, stores (`GameStore`, `RosterStore`)
+- Initialization: Single SwiftData container injected via `.modelContainer(SwiftDataContainer.shared.modelContainer)` in both app targets
 
-## Project structure (code map)
+## Platform Sections
 
-The application logic and UI live in Swift packages; the app targets are thin shells that launch the packages.
-
-```text
-PickleballGameTracker/                         # iOS app shell (thin)
-  PickleballGameTrackerApp.swift               # @main entry point, imports package feature
-
-PickleballGameTrackerWatch/                    # watchOS app shell (thin)
-  PickleballGameTrackerWatchApp.swift          # @main entry point, imports package feature
-
-PickleballGameTrackerPackage/
-  Package.swift
-  Sources/
-    GameTrackerFeature/
-      App/                                     # app-scoped composition for iOS
-      Core/                                    # cross-feature wiring for iOS
-      Features/                                # feature-first folders (Screens + Components)
-      UI/                                      # shared UI for iOS target
-      Resources/
-
-PickleballGameTrackerWatchPackage/
-  Package.swift
-  Sources/
-    WatchFeature/
-      Features/                                # feature-first folders for watchOS
-      UI/                                      # shared UI for watchOS target
-      Resources/
-
-SharedGameCore/
-  Package.swift
-  Sources/
-    SharedGameCore/                            # models, services, design system, logging, storage
-```
-
-Notes
-
-- Features own their `Screens` (entry points) and `Components` (reusable leaf views) within the respective package.
-- App shells are minimal: they declare `@main` and compose views from the packages; no business logic.
-- Shared UI that spans features lives under `UI/` in the platform package and uses tokens from `SharedGameCore/DesignSystem.swift`.
-- Testable business logic remains in `SharedGameCore` (actors/services). Packages import and compose it; app targets stay UI-only.
-
-## Platform Sections (use as needed)
-
-- **SharedGameCore**: Models, services, logging, sync hooks, and design system; all shared business logic lives here.
-- **iOS**: Tab-based navigation with `NavigationStack` per tab; richer layouts and components. Tabs: Games, History, Players & Teams, Statistics, and Search (Search uses a trailing `.search` role). Statistics presents an Overview of grouped stat cards; tapping a card drills into a per‑stat Detail.
-- **watchOS**: Simplified `NavigationStack` and touch-friendly interactions; active game focused.
-
-## Data & Persistence
-
-- **Models**: `Game` (SwiftData `@Model`)
-- **Container**: `SwiftDataContainer` provides a single app-level `ModelContainer`
-- **Storage**: `SwiftDataStorageProtocol` with `SwiftDataStorage` implementation for CRUD, search, and stats
+- Core: models, services, logging, sync hooks, and design system
+- iOS: `TabView` + `NavigationStack`; tabs: Games, History, Players & Teams, Statistics, Search
+- watchOS: Simplified `NavigationStack`; active game–focused flows
 
 ## State & Concurrency
 
-- **UI isolation**: `@MainActor` for all UI types
-- **Observable state**: `@Observable` types for view state and managers; `@Bindable` in views
-- **Actors/Sendable**: Shared types are `Sendable`; cross-actor boundaries respected; strict Swift 6.2 concurrency
+- UI isolation: `@MainActor`
+- Shared mutable state: actors; Sendable conformance at boundaries
+- Use `.task` in views; no `Task {}` in `onAppear`
 
 ## Navigation & UI
 
-- **Patterns**: iOS `TabView` + `NavigationStack`; watchOS `NavigationStack`
-- **Destinations**: Typed destinations for history and game sections
-- **Components**: Reusable view components under platform `Views/Components`
-- **Design System**: All styling via `SharedGameCore.DesignSystem` tokens
+- Patterns: iOS `TabView` + `NavigationStack`; watchOS `NavigationStack`
+- Design System: tokens via Core `DesignSystem`
 
 ## Systems Integration
 
-- **Logging**: `LoggingService` with sinks (`OSLogSink`, `ConsoleSink`)
-- **Sync**: `ActiveGameSyncService` device sync; future cloud sync (v0.6) and realtime (v1.0)
-- **Haptics**: `HapticFeedbackService` for local interactions
+- Logging: `LoggingService` with sinks (`OSLogSink`, `ConsoleSink`)
+- Sync: `ActiveGameSyncService` for device sync
+- Haptics: `HapticFeedbackService`
 
 ## Error Handling
 
-- **Typed errors**: Storage and domain errors surfaced with user-readable messages
-- **User surfaces**: Initialization error view on iOS; alerts and `ErrorView` component
+- Typed errors from storage/managers with user-readable messages
+- Non-blocking user surfaces where applicable
 
 ## Testing & Performance
 
-- **Tests**: Persistence, concurrency/actors, UI behaviors, statistics aggregation, and history pagination in package and app test targets
-- **Performance**: Lazy containers, stable IDs, minimal work in `body`, pre-aggregation for charts, and paginated history fetch with background prefetch
+- Persistence, concurrency/actors, UI behaviors, statistics aggregation, history pagination
+- Stable IDs, minimal `body` work, pre-aggregation for charts, efficient fetch descriptors
+
+## Version Differences
+
+| Version | Architecture changes        | Data contracts               | Migration impact | Deprecations          |
+| ------- | --------------------------- | ---------------------------- | ---------------- | --------------------- |
+| v0.3    | Baseline packages, iOS tabs | Initial `Game`/`GameSummary` | None             | N/A                   |
+| v0.6    | Watch sync hooks            | Add sync DTOs                | Seed defaults    | Legacy splash removed |
+| v1.0    | Core consolidation          | Stabilized schemas           | None             | N/A                   |
+| Future  | Cloud sync, realtime        | New event streams            | Staged           | TBD                   |
+
+### v0.3 Details
+
+- Changes: initial package layout; SwiftData models; history projection
+- Migration: N/A
+- Acceptance criteria: builds; history lists show summaries; drill-in hydrates
+
+### v0.6 Details
+
+- Changes: device sync hooks; app startup simplification
+- Migration: seed defaults; remove splash view
+- Acceptance criteria: sync visibility; no blocking init UI
+
+### v1.0 Details
+
+- Changes: core consolidation, strict concurrency
+- Migration: none
+- Acceptance criteria: zero concurrency warnings; tests green
 
 ## Open Questions & Future Work
 
-- **Gaps**: Serving rotation and side switching not fully enforced in UI (v0.3)
-- **Planned extensions**: v0.6 cloud accounts/sync; v1.0 realtime and social features
+- Serving rotation and side switching enforcement in UI
+- Cloud accounts/sync (v0.6+); realtime and social features (v1.0+)
 
 ## References
 
-- **Code**: `Pickleball Score Tracking/Pickleball_Score_TrackingApp.swift`, `Pickleball Score Tracking/Views/Infrastructure/Navigation/AppNavigationView.swift`, `Pickleball Score Tracking Watch App/Pickleball_Score_TrackingApp.swift`, `SharedGameCore/Services/...`
-- **Related docs**: `docs/systems/*`, `docs/features/*`, `docs/implementation-roadmap.md`, `docs/systems/devx/roadmap-governance.md`, `docs/systems/devx/build-and-ci.md`
+- Code: platform app files; platform packages; Core services and models
+- Related docs: [[systems/observability/logging]], [[systems/runtime/state-management]], [[features/README]], [[systems/README]]
 
----
+## Validation checklist
 
-## Validation checklist (must meet for acceptance)
-
-- Baseline validation: see `docs/systems/observability/validation-baseline.md`
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `NavigationStack`, `@Observable`/`@Bindable`, `@Query` when needed
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, concurrency, and core UI behaviors covered
+- Swift 6 strict concurrency respected
+- UI on `@MainActor`; shared types are `Sendable`
+- SwiftData container and schema valid
+- DesignSystem tokens used; no hardcoded styles
+- Tests cover critical flows

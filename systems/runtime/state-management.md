@@ -1,100 +1,51 @@
-# State Management
+# State Management (Runtime Managers)
 
-- **Document name**: State Management
-- **Category**: systems
-- **Area**: cross-cutting
+- Document name: State Management
+- Category: system
+- Area: runtime
+- Audience & Owners: engineers; iOS/watchOS engineering
+- Last updated: 2025-09-29
+- Status: active
+- Version: v1.0
 
 ## Summary
 
-- **Purpose**: Define how state flows through views and services using modern SwiftUI and strict concurrency.
-- **Scope**: `@Observable`, `@Bindable`, `@MainActor`, managers; excludes per-feature details.
-- **Outcome**: Readers can reason about state and avoid race conditions.
+- Purpose: Define runtime managers, responsibilities, lifecycle, and concurrency rules.
+- Scope: Live game coordination and related managers; excludes feature UI.
 
-## Audience & Owners
+## Managers & Roles
 
-- **Audience**: engineers, testers
-- **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-08-10
-- **Status**: draft
-- **Version**: v0.3 baseline
+- LiveGameStateManager (`@MainActor`, `@Observable`): UI-facing coordinator for live play. Public entry points for create/score/undo/toggle/complete.
+- SwiftDataGameManager: Rules/validation/persistence and `GameSummary` projection logic (completion-only).
+- TimerManager: Clock/intervals tied to game lifecycle; cancellation-safe.
+- PlayerTeamManager: Roster/team/preset lifecycle coordination.
 
-## Architecture Context
+## Lifecycle & Flows
 
-- **Layer**: presentation and domain
-- **Entry points**: `SwiftDataGameManager`, `ActiveGameStateManager`, `AppNavigationState`
-- **Dependencies**: SwiftUI observation, `SharedGameCore`
-- **Data flow**: Views bind to observable managers; managers call storage
+- Create game: configure via `LiveGameStateManager` with type/variation/participants; insert via storage; set `currentGame`.
+- Score/undo: validate → persist → log `GameEvent` → notify sync.
+- Toggle: start/pause/resume updates timer and state; persisted and logged.
+- Complete: mark complete, write `GameSummary`, clear or retain in `currentGame` depending on UI policy.
 
-## Responsibilities
+## Concurrency Rules
 
-- **Core responsibilities**:
-  - Keep UI on `@MainActor` and expose observable state
-  - Coordinate current game and history
-- **Non-goals**:
-  - Embedding business logic in views
-
-## Structure & Key Types
-
-- **Primary types**: `SwiftDataGameManager` (`@Observable`, `@MainActor`), `ActiveGameStateManager` (shared singleton), `AppNavigationState` (`@Observable`)
-- **File locations**: core services under `SharedGameCore/Services/*`; app states under `.../Views/Infrastructure/State/*`
-- **Initialization**: Managers created in app root/views and configured with model context
-
-## Platform Sections (use as needed)
-
-- **iOS**: Wires managers in `AppNavigationView` and passes to views
-- **watchOS**: Uses `ActiveGameStateManager.shared`
-
-## Data & Persistence
-
-- **Models**: Observed `Game` instances via `@Bindable` when edited
-- **Container**: Provided at app root
-- **Storage**: Managers delegate to storage for persistence
-
-## State & Concurrency
-
-- **UI isolation**: All state mutations from UI occur on `@MainActor`
-- **Observable state**: `@Observable` and `@Bindable` used; avoid legacy patterns
-- **Actors/Sendable**: Shared types are `Sendable`; avoid shared mutable state across actors
-
-## Navigation & UI
-
-- **Patterns**: `NavigationStack` state lives in observable objects where needed
-- **Design System**: N/A
-
-## Systems Integration
-
-- **Logging**: Managers emit logs for significant events
-- **Sync**: Active game state aware of device sync
-- **Haptics**: Triggered from user interactions via services
+- UI-facing APIs are `@MainActor`.
+- Shared mutable state is isolated in actors (e.g., sync service).
+- DTOs/value types crossing actors must be `Sendable`.
+- Use `.task` for lifecycle-aware async in views; avoid `Task {}` in `onAppear`.
 
 ## Error Handling
 
-- **Typed errors**: Managers capture lastError; apps render `ErrorView`
-- **User surfaces**: Alerts and error components
-
-## Testing & Performance
-
-- **Tests**: Concurrency isolation tests and integration tests for state changes
-- **Performance**: Keep state minimal; avoid heavy processing on main thread
-
-## Open Questions & Future Work
-
-- **Gaps**: Enforcement of certain rules in UI
-- **Planned extensions**: Additional observable states for players/teams (v0.6)
+- Typed errors (`CoreError`) surfaced; user-readable via `LocalizedError`.
+- No generic catch-all leakage across boundaries.
 
 ## References
 
-- **Code**: `SharedGameCore/Services/SwiftDataGameManager.swift`, `.../ActiveGameStateManager.swift`, app states under `Views/Infrastructure/State/*`
-- **Related docs**: `docs/systems/data/storage.md`
+- Related: [[architecture/shared-core]], [[systems/data/storage]], [[systems/runtime/sync]]
+- Code: `GameTrackerCore/Application/**`
 
----
+## Validation checklist
 
-## Validation checklist (must meet for acceptance)
-
-- **Swift 6.2 strict; iOS 17+ / watchOS 11+ targets** respected; no concurrency warnings
-- **UI on `@MainActor`**; shared types are **`Sendable`**; actor boundaries clear
-- **Modern SwiftUI**: `@Observable`, `@Bindable`
-- **DesignSystem-first**: no hardcoded colors/spacing/typography
-- **SwiftData**: single app-level container; proper schema usage
-- **Typed errors** with `LocalizedError` where user-visible
-- **Tests**: persistence, concurrency, and core UI behaviors covered
+- Manager APIs annotated `@MainActor`; zero strict concurrency warnings
+- Events persisted and logged; sequences reflect user actions
+- Projection only on completion; no double-writes

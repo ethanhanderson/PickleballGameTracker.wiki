@@ -137,14 +137,32 @@ struct StatCard: View {
 
 ## Previews
 
-- Use `SharedGameCore.PreviewGameData` to build in-memory containers; keep previews thin.
+- Use `SharedGameCore.PreviewGameData` and `CompletedGameFactory` to build in-memory containers; keep previews thin.
 - Provide Normal/Empty/Error variants where meaningful.
+- Use `PreviewEnvironment` for standard scenarios (app, history, roster, empty).
 - Reference: `docs/systems/ux/previews.md`.
 
 ```swift
-#Preview("Mid Game — iOS") {
-  ActiveGameView()
-    .modelContainer(try! PreviewGameData.createPreviewContainer(with: [PreviewGameData.midGame]))
+#Preview("History") {
+  GameHistoryView()
+    .minimalPreview(environment: PreviewEnvironment.history())
+}
+
+#Preview("Empty State") {
+  GameHistoryView()
+    .minimalPreview(environment: PreviewEnvironment.emptyComponent())
+}
+```
+
+For custom game data seeding:
+
+```swift
+let store = GameStore(context: context)
+let generatedGames = CompletedGameFactory.realisticHistory(count: 20, withinDays: 30)
+
+for generated in generatedGames {
+    context.insert(generated.game)
+    try? store.complete(generated.game, at: generated.completionDate)
 }
 ```
 
@@ -157,9 +175,9 @@ struct StatCard: View {
 ## Deterministic Commands
 
 - iOS (pinned):
-  - `cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && xcodebuild -project "Pickleball Score Tracking.xcodeproj" -scheme "Pickleball Score Tracking" -destination "platform=iOS Simulator,name=iPhone 16" build`
+  - `cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Game Tracker" && xcodebuild -workspace "PickleballGameTracker.xcworkspace" -scheme "PickleballGameTracker" -destination "platform=iOS Simulator,name=iPhone 16" build`
 - watchOS (pinned):
-  - `cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && xcodebuild -project "Pickleball Score Tracking.xcodeproj" -scheme "Pickleball Score Tracking Watch App" -destination "platform=watchOS Simulator,name=Apple Watch Series 10 (46mm)" build`
+  - `cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Game Tracker" && xcodebuild -workspace "PickleballGameTracker.xcworkspace" -scheme "PickleballGameTrackerWatch" -destination "platform=watchOS Simulator,name=Apple Watch Series 10 (46mm)" build`
 
 ## Change impact
 
@@ -179,9 +197,9 @@ struct StatCard: View {
 ## References
 
 - **Code**:
-  - iOS target: `Pickleball Score Tracking/Features/**`
-  - watchOS target: `Pickleball Score Tracking Watch App/Features/**`
-  - Shared tokens/services: `SharedGameCore/Sources/SharedGameCore/**`
+  - iOS target: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/**`
+  - watchOS target: `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/**`
+  - Shared tokens/services: `PickleballGameTrackerCorePackage/Sources/Core/**`
 - **Related docs**:
   - `docs/architecture/overview.md#project-structure-code-map`
   - `docs/systems/ux/design-system.md`

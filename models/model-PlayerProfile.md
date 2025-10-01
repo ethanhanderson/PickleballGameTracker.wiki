@@ -1,68 +1,98 @@
-# PlayerProfile Model (SwiftData)
+# PlayerProfile
 
-- Document name: PlayerProfile Model
-- Category: systems/data
-- Model: `PlayerProfile`
-- Persistence: SwiftData `@Model`
-- App versions: iOS/watchOS v0.3+
-- Status: draft
+- Document name: PlayerProfile
+- Category: model
+- Area: data
+- Audience & Owners: engineers; iOS/watchOS engineering
+- Last updated: 2025-09-28
+- Status: active
+- Version: v1.0
 
-## Summary
+## Purpose
 
-- Purpose: Persist player identities and preferences for team assembly and statistics.
-- Scope: Attributes (identity, visuals, preferences), versioning, basic usage.
+- Persist player identities and preferences for team assembly and statistics
 
-## Structure
+## Schema
 
-- Type: `@Model public final class PlayerProfile`
-- Identity: `@Attribute(.unique) id: UUID`
-- Attributes: `name`, `notes`, `isArchived`, visuals (`avatarImageData`, `iconSymbolName`, `iconTintHex`), preferences (`skillLevel`, `preferredHand`), `createdDate`, `lastModified`
-- Enums: `PlayerSkillLevel`, `PlayerHandedness` (`Codable`, `Sendable`)
+| Field           | Type             | Required | Constraints | Description              | Version |
+| --------------- | ---------------- | -------- | ----------- | ------------------------ | ------- |
+| id              | UUID             | yes      | unique      | Primary identifier       | v0.3    |
+| name            | String           | yes      | nonempty    | Display name             | v0.3    |
+| notes           | String?          | no       | —           | Freeform notes           | v0.3    |
+| isArchived      | Bool             | yes      | —           | Archive visibility       | v0.3    |
+| avatarImageData | Data?            | no       | —           | Optional photo           | v0.3    |
+| iconSymbolName  | String?          | no       | SF Symbol   | Optional symbol fallback | v0.3    |
+| accentColor     | StoredRGBAColor? | no       | —           | Optional accent          | v0.3    |
+| skillLevel      | enum             | no       | —           | PlayerSkillLevel         | v0.3    |
+| preferredHand   | enum             | no       | —           | PlayerHandedness         | v0.3    |
+| createdDate     | Date             | yes      | —           | Created timestamp        | v0.3    |
+| lastModified    | Date             | yes      | —           | Last update timestamp    | v0.3    |
 
-## Persistence & Usage
+## Relationships
 
-- Create/edit via roster flows using `PlayerTeamManager`; archive/restore manage availability.
-- Persisted and queried through `SwiftDataStorage` (not directly via `ModelContext` in views).
-- Used by `TeamProfile.players` relationship.
+- Member of `TeamProfile.players`
 
-### In application (runtime)
+## Indexes & Queries
+
+- Filter out archived by default in pickers
+
+## Invariants & Validation Rules
+
+- `name` must be nonempty; visuals are optional
+
+## Serialization
+
+- SwiftData `@Model`; visuals persisted as raw data; enums `Codable`/`Sendable`
+
+## Migrations
+
+- Forward‑compatible with optional fields; add columns with defaults
+
+## Sample Instances
 
 ```swift
-// Construct the manager once at app root or feature entry
-@State private var rosterManager = PlayerTeamManager()
-
-// Pass to views that need it
-RosterView(manager: rosterManager)
+let player = PlayerProfile(name: "Casey")
 ```
 
-### In previews (bind to preview ModelContainer)
+## Projections / DTOs
 
-```swift
-let container = PreviewGameData.createPreviewContainer(with: [])
-let rosterManager = PlayerTeamManager(storage: SwiftDataStorage(modelContainer: container))
+- N/A
 
-AppNavigationView(rosterManager: rosterManager)
-  .modelContainer(container)
-```
+## Persistence & Lifecycle
 
-## Versioning
+- CRUD via `PlayerTeamManager`; storage via `SwiftDataStorage`
 
-- v0.3: baseline player identity and preferences.
+## Access Patterns & Performance
 
-## Deterministic Commands
+- Use lightweight listings; lazy thumbnails
 
-```bash
-cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && \
-xcodebuild -project "Pickleball Score Tracking.xcodeproj" -scheme "Pickleball Score Tracking" -destination "platform=iOS Simulator,name=iPhone 16" test
-```
+## Version Differences
 
-```bash
-cd "/Users/ethanhanderson/Documents/Development/eha dev/MatchTally Explorations/Pickleball Score Tracking" && \
-xcodebuild -project "Pickleball Score Tracking.xcodeproj" -scheme "Pickleball Score Tracking Watch App" -destination "platform=watchOS Simulator,name=Apple Watch Series 10 (46mm)" test
-```
+| Version | Schema changes    | Defaults | Backfill | Migration impact |
+| ------- | ----------------- | -------- | -------- | ---------------- |
+| v0.3    | Baseline fields   | N/A      | N/A      | None             |
+| v0.6    | Add accent color  | nil      | N/A      | None             |
+| v1.0    | Stabilized fields | N/A      | N/A      | None             |
+
+### v0.3 Details
+
+- Changes: baseline identity/preferences
+
+### v0.6 Details
+
+- Changes: optional accent color
+
+### v1.0 Details
+
+- Changes: documentation consolidation
+
+## References
+
+- Code: Core models/services; roster feature views
+- Related docs: [[model-TeamProfile]], [[../systems/ux/avatar-view]]
 
 ## Validation checklist
 
-- Archived players excluded from default team pickers
-- Visuals optionality respected in UI
-- Tests cover create/edit/archive paths; storage APIs used (no raw context in views)
+- Schema documented and aligned with SwiftData
+- Migrations defined with safe defaults/backfills
+- Queries optimized and tested

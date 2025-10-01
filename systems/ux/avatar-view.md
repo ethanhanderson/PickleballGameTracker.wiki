@@ -170,9 +170,10 @@ VStack(spacing: DesignSystem.Spacing.lg) {
 
 ### Colors
 
-- Uses `DesignSystem.AppleSystemColor` for tint options
+- Uses `DesignSystem.AppleSystemColor` for tint options and maps persisted accents from `StoredRGBAColor` when present
 - Supports all standard system colors (blue, green, orange, red, purple, pink, teal, indigo, brown, gray)
 - Automatic fallback to green when no color specified
+- See color persistence pattern: [[model-ValueAndDTOs]], [[model-PlayerProfile]], [[model-TeamProfile]]
 
 ### Spacing and Sizing
 

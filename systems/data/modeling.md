@@ -36,15 +36,21 @@
 ## Model Catalog (v0.5)
 
 - SwiftData models:
-  - [[Systems - Data - Model - Game]]
-  - [[Systems - Data - Model - Game Summary]]
-  - [[Systems - Data - Model - Game Variation]]
-  - [[Systems - Data - Model - Game Type Preset]]
-  - [[Systems - Data - Model - Player Profile]]
-  - [[Systems - Data - Model - Team Profile]]
+  - [[model-Game]]
+  - [[model-GameSummary]]
+  - [[model-GameVariation]]
+  - [[model-GameTypePreset]]
+  - [[model-PlayerProfile]]
+  - [[model-TeamProfile]]
   - Game events (inline section below)
 - Value and DTO types:
-  - [[Systems - Data - Model - Value and DTOs]]
+  - [[model-ValueAndDTOs]]
+
+### Color persistence (guidance)
+
+- UI types like `SwiftUI.Color` are not persisted. Persist a Codable, UI-agnostic representation.
+- Use `StoredRGBAColor` (sRGB `red/green/blue/alpha` in `0...1`) for user-chosen accents in models like `PlayerProfile` and `TeamProfile`.
+- Views compute `Color` at render time and otherwise prefer system roles/DesignSystem tokens.
 
 ## Modeling Principles (v0.5)
 

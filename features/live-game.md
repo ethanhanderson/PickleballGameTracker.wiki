@@ -1,29 +1,141 @@
-# Live Feature (Active Game)
+# Live Game (Feature)
 
-- **Document name**: Active Game Feature
-- **Category**: features
-- **Area**: cross-cutting (iOS, watchOS, SharedGameCore)
+- Document name: Live Game
+- Category: feature
+- Area: cross-cutting (iOS, watchOS, Core)
+- Audience & Owners: engineers; iOS/watchOS engineering
+- Last updated: 2025-09-30
+- Status: active
+- Version: v1.0
 
 ## Summary
 
-- **Purpose**: Describe the active gameplay experience, controls, timer, and rule enforcement integrations.
-- **Scope**: In-game UI/flows for iOS/watchOS and coordination with managers; excludes history and catalog.
-- **Outcome**: Readers understand how scoring and game state are managed in the UI.
+- Purpose: Live gameplay experience, controls, timer, and rule enforcement integrations
+- Scope: In-game UI/flows for iOS/watchOS and coordination with managers; excludes history and catalog
+- Outcome: Understand scoring and game state management in the UI
 
-## Audience & Owners
+## User Stories & Flows (Feature)
 
-- **Audience**: engineers, testers
-- **Owners**: iOS/watchOS engineering
-- **Last updated**: 2025-09-17
-- **Status**: updated
-- **Version**: v0.5 renamed to Live
+- Start a live game from Games or presets
+- Score points, pause/resume, undo last point
+- Switch server/serving player when rules allow
+- Complete a game and return to history
 
-## Architecture Context
+### End-to-end runtime flow (from Core perspective)
 
-- **Layer**: presentation with domain integrations (`ActiveGameStateManager`, `SwiftDataGameManager`)
-- **Entry points**: iOS `LiveView` (sheet from `AppNavigationView`), watchOS `WatchActiveGameView`
-- **Dependencies**: `SharedGameCore` managers/models, `DesignSystem`
-- **Data flow**: Controls → `ActiveGameStateManager` → mutate `Game` and persist via `SwiftDataGameManager`/`SwiftDataStorage`
+- Create game: UI composes `LiveGameStateManager` → `createGame(type:/variation:)` → storage insert → manager sets `currentGame`.
+- Score/undo: UI calls manager methods → validation → persist → log `GameEvent` → notify sync.
+- Toggle state: start/pause/resume through manager; timer coordination; persist + log.
+- Complete: manager marks complete → writes `GameSummary` projection → History lists query summaries; drill‑in hydrates full `Game`.
+
+### Inputs from Game Creation
+
+- `gameType`: selected game type defines rules and visuals
+- `teamSize`: singles or doubles, chosen if the type allows
+- `participants`: players or teams selected for side 1 and side 2
+  These inputs are provided to `LiveGameStateManager` and reflected in `LiveView` and `LiveGamePreviewBar`.
+
+## UI & Interaction Model
+
+- Entry points: iOS `LiveView` (full‑screen from `AppNavigationView`), watchOS `WatchLiveGameView`
+- Navigation: iOS full‑screen cover; watchOS `NavigationStack`
+- Accessibility: Labels and identifiers for scoring buttons, status indicators, and timer controls
+
+## Data Model & Contracts
+
+- Referenced models: [[../models/model-Game]], [[../models/model-GameVariation]]
+- DTOs/projections: `GameSummary` written on completion; history reads summaries
+- Persistence: `LiveGameStateManager` → `SwiftDataGameManager` → `SwiftDataStorage`
+
+### Live Manager Initialization Contract
+
+- API shape (conceptual):
+  - `configure(gameType: GameType, teamSize: TeamSize, participants: Participants)`
+  - Or `startNewGame(with: GameStartConfiguration)` where the configuration encapsulates the above
+- `LiveView` calls `activeGameStateManager.setCurrentGame(game)` when opening an existing game. For new games, the manager must be configured with type, team size, and participants before presenting `LiveView`.
+
+## State Management & Concurrency
+
+- State shape: `LiveGameStateManager` is `@Observable` and `@MainActor`
+- Async operations: `.task` used in presenting containers; cancellation tied to lifecycle
+
+## Error States & Recovery
+
+- Illegal scoring while paused; illegal serving changes during play → surfaced as non‑blocking alerts/haptics
+
+## Telemetry & Metrics
+
+- Events: start/pause/resume/end, score changes, serve changes, side switches
+
+## Dependencies
+
+- Core services: `LiveGameStateManager` (must be configured with `gameType`, `teamSize`, and `participants` before starting), `SwiftDataGameManager`, `SwiftDataStorage`
+- UI tokens: `DesignSystem`
+
+## Feature Flags & Configuration
+
+- None at v1.0 (hooks exist for future realtime)
+
+## Edge Cases & Validation
+
+- Ensure indicators never shift layout; text animations defer based on priority
+
+## Non-goals
+
+- Implement full rules engine in UI; live in Core
+
+## Version Differences
+
+| Version | Behavior changes       | UI updates         | Data schema    | Migration impact |
+| ------- | ---------------------- | ------------------ | -------------- | ---------------- |
+| v0.3    | Baseline controls      | Basic indicators   | Initial Game   | None             |
+| v0.6    | Server/rotation polish | Cover presentation | Summaries      | None             |
+| v1.0    | Central live manager   | Status label rules | Stable schemas | None             |
+| Future  | Realtime collab        | Sync status        | Cloud DTOs     | Staged           |
+
+### v0.3 Details
+
+- Changes: initial live play flows; basic controls
+- Migration: N/A
+- Acceptance criteria: score/undo/pause/resume work; errors surfaced
+
+### v0.6 Details
+
+- Changes: sheet to full‑screen cover; rotation logic polish
+- Migration: none
+- Acceptance criteria: stable transitions; history summaries written
+
+### v1.0 Details
+
+- Changes: `LiveGameStateManager` centralization; strict concurrency
+- Migration: none
+- Acceptance criteria: zero concurrency warnings; tests green
+
+## Acceptance Criteria
+
+- Indicators never shift layout; icons appear immediately
+- Serving text never overlaps with Match Point text; defers during resume grace
+- Errors are typed and surfaced non‑blocking
+
+## References
+
+- Code: iOS `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/**`; watchOS `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/**`; Core services in `PickleballGameTrackerCorePackage/Sources/Core/**`
+- Related docs: [[games]], [[variations]], [[../systems/runtime/state-management]]
+- Apple Documentation: [SensoryFeedback](https://developer.apple.com/documentation/swiftui/sensoryfeedback)
+
+### Relevant iOS files
+
+- `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Screens/LiveView.swift`
+- `PickleballGameTrackerPackage/Sources/GameTrackerFeature/App/Navigation/Components/LiveGameMiniPreview.swift`
+
+### Game State Management
+
+```swift
+// Use centralized manager – do not mutate Game directly in production UI
+try await liveManager.scorePoint(for: team)
+try await liveManager.pauseGame()
+try await liveManager.resumeGame()
+```
 
 ## Responsibilities
 
@@ -38,26 +150,34 @@
 - **Primary types**:
   - iOS: `LiveView`, components (`LiveToolbar`, `SideScoreCard`, `ServeBezel`, `TimerCard`, `GameControlButton`, `GameEventsHistoryView`, `GlobalActionsView`)
   - watchOS: `WatchActiveGameView`, `WatchActiveGameSettingsView`, `ScoreControlsView`
-  - Core: `ActiveGameStateManager`, `SwiftDataGameManager`
+  - Core: `LiveGameStateManager` (centralized), `SwiftDataGameManager`
 - **File locations**: iOS `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/**`, watchOS `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/**`, core services under `PickleballGameTrackerCorePackage/Sources/Core/**`
-- **Initialization**: Managers configured in iOS `AppNavigationView` and used by active game views; watchOS uses `ActiveGameStateManager.shared`
+- **Initialization**: Managers configured in iOS `AppNavigationView` and used by active game views; watchOS uses `LiveGameStateManager.shared`
 - **Modern APIs**: watchOS currently uses WatchKit haptics; planned migration to SwiftUI `SensoryFeedback`
+
+### iOS view initializers (API notes)
+
+- `LiveView` now provides an initializer parameter `onDismiss: (() -> Void)?` to allow its presenter (e.g., `AppNavigationView`) to be notified when a game completes and the sheet should be dismissed.
+- `SideScoreSection` exposes `onEventLogged: ((GameEvent) -> Void)?` to surface logged events back to the parent for persistence, haptics, or analytics.
+- `EventButtonsPanel` exposes `onEventLogged: ((GameEvent) -> Void)?` for the same purpose.
+
+All callback parameters are optional and default to `nil` in the view initializers. These changes do not alter existing behavior; they provide explicit hooks for parent-driven side effects.
 
 ## Platform Sections (use as needed)
 
-- **iOS**: Full‑screen cover presentation from the TabView bottom accessory with a native zoom navigation transition for opening; custom drag handle and swipe interaction emulate sheet behavior. See Apple docs: [View.containerBackground(\_:for:)](<https://developer.apple.com/documentation/swiftui/view/containerbackground(_:for:)>), [ZoomNavigationTransition](https://developer.apple.com/documentation/swiftui/zoomnavigationtransition), and [NavigationTransition](https://developer.apple.com/documentation/swiftui/navigationtransition).
+- **iOS**: Full‑screen cover presentation from the TabView bottom accessory with a native zoom navigation transition for opening; custom drag handle and swipe interaction emulate sheet behavior. See Apple docs: [View.containerBackground(\_:for:)](<https://developer.apple.com/documentation/swiftui/view/containerbackground(_:for:)>) , [ZoomNavigationTransition](https://developer.apple.com/documentation/swiftui/zoomnavigationtransition), and [NavigationTransition](https://developer.apple.com/documentation/swiftui/navigationtransition).
 - **watchOS**: Two-tab internal view (controls/score); settings sheet for game options
 
 ## Data & Persistence
 
-- **Models**: `Game` as SwiftData `@Model` with related `GameEvent` entries for in-game logging
+- **Models**: `Game` (SwiftData `@Model`) for gameplay; optional session `LiveGameSession` (SwiftData `@Model`) for timer/session continuity
 - **Container**: Provided at app root
-- **Storage**: Saves and updates via `SwiftDataGameManager` → `SwiftDataStorage`
+- **Storage**: User actions via `LiveGameStateManager` → `SwiftDataGameManager` → `SwiftDataStorage`
 
 ## State & Concurrency
 
 - **UI isolation**: `@MainActor`
-- **Observable state**: Managers are `@Observable`; bindable game state via `@Bindable`
+- **Observable state**: `LiveGameStateManager` is `@Observable`; bindable game state via `@Bindable`
 - **Actors/Sendable**: All shared types `Sendable`; no cross-actor shared mutation
 
 ## Navigation & UI
@@ -93,16 +213,16 @@
 - On resume, if still at match point, the Match Point label animation replays; Serving label remains icon‑only during the resume grace window.
 - On pause, both indicators render icon‑only; no text animation occurs.
 
-#### Code anchors
+#### Code anchors — Status indicators
 
 - iOS: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Components/SideScoreCard.swift` — `StatusIndicatorCapsule`, overlay composition, and visibility/animation gates.
 - iOS: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Screens/LiveView.swift` — passes `isGameActive` to score cards.
 
 ## Systems Integration
 
-- **Logging**: Events for actions (start/pause/reset/end, score changes)
-- **Sync**: `ActiveGameSyncService` awareness via state manager
-- **Haptics**: Feedback on scoring and key actions via SwiftUI `SensoryFeedback` API (watchOS) and `HapticFeedbackService` (iOS)
+- Logging: Events for actions (start/pause/reset/end, score changes)
+- Sync: `ActiveGameSyncService` awareness via state manager (future)
+- Haptics: Feedback via `SensoryFeedback` (watchOS) and `HapticFeedbackService` (iOS)
 
 ## Error Handling
 
@@ -129,12 +249,13 @@
 - Side switching follows variation rule `GameVariation.sideSwitchingRule` and is applied automatically in `Game.scorePoint{1,2}`; when a side switch occurs we emit `LogEvent.sidesSwitched` and trigger a subtle serve-change haptic.
 - All user actions are logged via `LoggingService` (`ConsoleSink`/`OSLogSink`). No `print`.
 
-### Code anchors
+### Enforcement code anchors
 
-- `PickleballGameTrackerCorePackage/Sources/Core/Services/SwiftDataGameManager.swift` — enforcement/typed errors
-- `PickleballGameTrackerCorePackage/Sources/Core/Models/Game.swift` — rotation/side switching calculation
-- iOS/watchOS Active Game views — display-only; actions delegate to managers and surface errors
-- watchOS haptic feedback — implemented using SwiftUI `SensoryFeedback` with state triggers
+- `PickleballGameTrackerCorePackage/Sources/GameTrackerCore/Data/Persistence/SwiftDataGameManager.swift` — enforcement/typed errors
+- `PickleballGameTrackerCorePackage/Sources/GameTrackerCore/Domain/Models/Game.swift` — rotation/side switching calculation
+- `PickleballGameTrackerCorePackage/Sources/GameTrackerCore/Application/Game/LiveGameStateManager.swift` — centralized live manager
+- iOS/watchOS Active Game views — display-only; actions delegate to manager and surface errors
+- watchOS haptic feedback — SwiftUI `SensoryFeedback` with state triggers
 
 ### Validation checklist (enforcement)
 
@@ -142,37 +263,53 @@
 - Manual serving changes during play are blocked; changes allowed when paused.
 - Logs present for score, serve changes, side switches; haptics on serve/score where enabled.
 
-### Serve flows (singles & doubles)
+### Serve flows (singles & teams)
 
-- **Singles flow**:
+**All serve operations must use `SwiftDataGameManager` methods for consistency, validation, and persistence.**
 
-  - **Initial serve**: First tap on a team `TeamScoreCard` while `Game.gameState == .initial` sets that team as the server (`Game.currentServer = 1|2`, `serverNumber = 1`). The next tap/gesture on that same card increments/decrements score.
-  - **Serve change during play**: A tap on the non‑serving team’s `TeamScoreCard` switches serve to that team without scoring. Subsequent taps/gestures affect that team’s score.
-  - **Fault buttons**: Quick action faults (e.g., Service Fault, Ball Out, Kitchen on Serve) also switch serve. Haptics/logs fire on serve change.
+- **Singles game serving**:
 
-- **Doubles flow**:
-  - **Initial serve**: Same tap‑first behavior establishes the serving team. `serverNumber` begins at 1 and `isFirstServiceSequence` is true until the first side‑out completes.
-  - **Second serve**: During active play (not paused), the serving team’s bezel picker (shown on the serving team card) allows switching from player 1 to player 2 to start the second serve when not in the initial single‑server sequence. This is a narrow active‑play exception implemented via `SwiftDataGameManager.startSecondServeForCurrentTeam(...)`.
-  - **Faults & picker**:
-    - Logging a service‑affecting fault advances serve per doubles rules (`Game.handleServiceFault()`): first → second server, then side‑out to other team with `serverNumber = 1`.
-    - While paused (or before play), the serving picker can set `serverNumber` directly via `setServingPlayer`. During active play, other serving player changes are blocked and UI reverts.
-  - **Scoring**: Gestures on the serving team’s card score. Side switching and server position updates are handled by `Game.nextServer`.
+  - **Initial serve**: First tap on a team `TeamScoreCard` while `Game.gameState == .initial` sets that team as the server via `gameManager.setServer(to:in:)`. Subsequent taps/gestures on the serving card change that team's score via `gameManager.scorePoint(for:in:)`.
+  - **Scoring**: The serving player's card increments/decrements their own score during play. After scoring, the server remains the same; only server position flips per `Game.nextServer`.
+  - **Losing serve**: Either logging a service‑affecting fault from Global Actions or tapping the other player's score card while playing switches serve to the other player (no scoring on that tap). Haptics/logs fire on serve change.
 
-Notes:
+- **Teams (doubles) serving**:
+
+  - **Initial serve**: Same tap‑first behavior establishes the serving team via `gameManager.setServer(to:in:)`. `serverNumber` starts at 1 with `isFirstServiceSequence == true` until the first side‑out completes.
+  - **Scoring**: Gestures on the serving team's card score. The serving team retains serve after scoring; only server position flips per `Game.nextServer`.
+  - **Advancing within team**: The only way to change which teammate is serving during active play is the serving picker on the serving team's card, and only to advance from first to second server after the initial sequence. Implemented via `SwiftDataGameManager.startSecondServeForCurrentTeam(...)`.
+  - **Picker layout behavior**: The segmented picker represents a top‑down court: left segment = left court, right segment = right court. The serving player remains selected at all times but moves between left/right positions as `serverPosition` flips after points. If the user switches to the other player (when allowed) or a fault causes a serving change, selection updates to the new serving player.
+  - **Faults & side‑outs**: Service‑affecting faults advance serve via `SwiftDataGameManager.handleServiceFault(in:)` with a consistent sequence: first → second on the serving team; then side‑out to the other team (reset `serverNumber = 1`).
+  - **Non‑serving tap during play (teams)**: Tapping the non‑serving team's score card while playing advances serve as if a service fault occurred: if first server is active, it moves to second server; if second server is active, it side‑outs to the other team (`serverNumber = 1`).
+  - **Centralized handling**: UI calls `SwiftDataGameManager.handleNonServingTeamTap(on:in:)` to apply this behavior consistently across platforms.
+
+**Notes:**
 
 - Haptics are triggered on serve changes and on side switches. All transitions are logged with context.
+- All serve operations ensure proper validation (e.g., can't change server during active play) and persistence through GameManager.
 
-## References
+---
 
-- **Code**: iOS `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/**`, watchOS `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/**`, core services in `PickleballGameTrackerCorePackage/Sources/Core/**`
-- **Related docs**: `docs/features/games.md`, `docs/systems/runtime/state-management.md`
-- **Apple Documentation**: [SensoryFeedback](https://developer.apple.com/documentation/swiftui/sensoryfeedback)
+## LiveGameStateManager overview (new)
+
+- **Purpose**: Single, centralized manager for all live gameplay state (timer, serve/score, lifecycle), replacing `ActiveGameStateManager`, `GameSessionManager`, and `TimerManager`.
+- **Factories**:
+  - `LiveGameStateManager.production(storage:)` → configures with `SwiftDataGameManager` and app container
+  - `LiveGameStateManager.preview(container:)` → in‑memory container, seeded preview data, pre-wired manager
+- **Key APIs** (subset):
+  - Game lifecycle: `setCurrentGame(_:)`, `toggleGameState()`, `startGame()`, `pauseGame()`, `resumeGame()`, `completeCurrentGame()`
+  - Scoring: `scorePoint(for:)`, `undoLastPoint()`, `decrementScore(for:)`
+  - Serving: `setServer(to:)`, `switchServer()`, `switchServingPlayer()`, `startSecondServeForCurrentTeam()`, `handleServiceFault()`, `handleNonServingTeamTap(on:)`
+  - Timer: `startTimer()`, `pauseTimer()`, `resumeTimer()`, `toggleTimer()`, `resetTimer()`, `setElapsedTime(_:)`, `formattedElapsedTime`
+  - Query: `currentGame`, `isGameActive`, `isTimerRunning`, `currentServeNumber`, `currentScore`
+
+Implementation lives in `Core/Application/Game/LiveGameStateManager.swift` and is `@MainActor` + `@Observable` following strict Swift 6 concurrency.
 
 ## Code path anchors
 
 - `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Screens/LiveView.swift`
-- `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Components/ServeBezel.swift`
-- `PickleballGameTrackerCorePackage/Sources/Core/Application/Game/ActiveGameStateManager.swift`
+- `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Components/SideScoreCard.swift`
+- `PickleballGameTrackerCorePackage/Sources/GameTrackerCore/Application/Game/LiveGameStateManager.swift`
 
 ## Starter queries
 
