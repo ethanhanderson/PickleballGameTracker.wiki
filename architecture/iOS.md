@@ -57,7 +57,7 @@ PickleballGameTrackerPackage/
 
 ## Structure & Key Types
 
-- Primary types: `AppNavigationView`, `CatalogView`, `GameDetailView`, `GameHistoryView`, `GameSearchView`, `RosterView`, `SetupView`, `LiveView`
+- Primary types: `AppNavigationView`, `CatalogView`, `GameDetailView`, `HistoryView`, `GameSearchView`, `RosterView`, `SetupView`, `LiveView`
 - File locations: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/*`
 - Initialization: `.modelContainer(SwiftDataContainer.shared.modelContainer)` at app root; managers configured in `AppNavigationView`
 

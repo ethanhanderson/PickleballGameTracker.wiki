@@ -38,10 +38,17 @@
 | doubleBounceRule       | Bool           | no       | —           | Double-bounce rule enabled       | v0.3    |
 | notes                  | String?        | no       | —           | User-entered notes               | v0.3    |
 | totalRallies           | Int            | no       | >= 0        | Total rally count                | v0.3    |
+| participantMode        | enum           | yes      | valid value | How participants are stored      | v1.0    |
+| side1PlayerIds         | [UUID]         | no       | —           | Player IDs for side 1            | v1.0    |
+| side2PlayerIds         | [UUID]         | no       | —           | Player IDs for side 2            | v1.0    |
+| side1TeamId            | UUID?          | no       | —           | Team ID for side 1               | v1.0    |
+| side2TeamId            | UUID?          | no       | —           | Team ID for side 2               | v1.0    |
 
 ## Relationships
 
 - Optional `GameVariation` reference for rules configuration
+- Participant tracking via UUID references to `PlayerProfile` and `TeamProfile`
+- Archived participants remain accessible; deleted participants show as read-only snapshots
 
 ## Indexes & Queries
 
@@ -52,6 +59,15 @@
 
 - Score updates only when `gameState == .playing`
 - Serving changes only allowed when paused or by validated flows
+
+### Serving Logic
+
+The `nextServer` computed property determines serve state after scoring:
+
+- **Singles**: When a point is scored, the serve stays with the scoring player. Only the server position flips based on total score. The serve only changes when explicitly set via the UI (tapping the top card) or through service-affecting events.
+- **Doubles**: When the serving team scores, the server stays the same but switches positions. The serve changes to the partner or other team only through service faults or explicit UI actions.
+- **Position calculation**: `serverPosition` is determined by total score: even = right, odd = left
+- **Side switching**: Follows variation rules or default pickleball rules (at score sum of 6)
 
 ### Game initialization inputs (from creation flow)
 

@@ -5,6 +5,7 @@ The Features section documents user-facing capabilities and their flows. Use the
 ## Feature index
 
 - [[games]]
+- [[game-setup]]
 - [[live-game]]
 - [[game-type-creation]]
 - [[variations]]

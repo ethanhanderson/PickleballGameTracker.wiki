@@ -33,13 +33,16 @@
 
 - **Core responsibilities**:
   - Player profiles: name (required); optional avatar (photo/library/files), icon (curated/SF Symbols/emoji + background), skill, preferred hand, notes
+  - Guest players: temporary players with name only, created during game setup for quick add; always display with green color
   - Teams: named collections of players (any length), optional avatar/icon/metadata; suggest recent compatible game types
   - Presets: bind players/teams to a specific game type; editable and local to user
   - WatchOS: compose teams from existing players; start from preset or pick players/teams
   - Duplicates & archival: merge/ignore duplicate players; archive players/teams tied to history instead of hard-delete
   - Game creation: provide participants based on selected team size (singles/doubles)
+  - Guest conversion: promote guest players to full roster members after games
 - **Non-goals**:
   - Complex roster permissions
+  - Guest players appearing in roster views (excluded by design)
 
 ## Player & Team Sharing (v0.6 planned)
 
@@ -82,8 +85,9 @@
 
 ## Data Model & Contracts
 
-- Models: `PlayerProfile`, `TeamProfile`, `GameTypePreset`
-- Contracts: history references archived players immutably
+- Models: `PlayerProfile` (with `isGuest` flag), `TeamProfile`, `GameTypePreset`
+- Contracts: history references archived players immutably; guest players persist for game history
+- Guest lifecycle: created with minimal data, excluded from roster queries, convertible to full players
 
 ## State Management & Concurrency
 

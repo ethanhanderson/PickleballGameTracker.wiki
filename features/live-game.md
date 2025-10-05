@@ -33,7 +33,7 @@
 - `gameType`: selected game type defines rules and visuals
 - `teamSize`: singles or doubles, chosen if the type allows
 - `participants`: players or teams selected for side 1 and side 2
-  These inputs are provided to `LiveGameStateManager` and reflected in `LiveView` and `LiveGamePreviewBar`.
+  These inputs are provided to `LiveGameStateManager` and reflected in `LiveView` and `LiveGameMiniPreview`.
 
 ## UI & Interaction Model
 
@@ -119,7 +119,7 @@
 
 ## References
 
-- Code: iOS `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/**`; watchOS `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/**`; Core services in `PickleballGameTrackerCorePackage/Sources/Core/**`
+- Code: iOS `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/**`; watchOS `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/**`; Core services in `PickleballGameTrackerCorePackage/Sources/GameTrackerCore/**`
 - Related docs: [[games]], [[variations]], [[../systems/runtime/state-management]]
 - Apple Documentation: [SensoryFeedback](https://developer.apple.com/documentation/swiftui/sensoryfeedback)
 
@@ -148,7 +148,7 @@ try await liveManager.resumeGame()
 ## Structure & Key Types
 
 - **Primary types**:
-  - iOS: `LiveView`, components (`LiveToolbar`, `SideScoreCard`, `ServeBezel`, `TimerCard`, `GameControlButton`, `GameEventsHistoryView`, `GlobalActionsView`)
+  - iOS: `LiveView`, components (`LiveToolbar`, `SideScoreCard`, `ServeBezel`, `TimerCard`, `GameControlButton`, `GameEventsView`, `GlobalActionsView`)
   - watchOS: `WatchActiveGameView`, `WatchActiveGameSettingsView`, `ScoreControlsView`
   - Core: `LiveGameStateManager` (centralized), `SwiftDataGameManager`
 - **File locations**: iOS `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/**`, watchOS `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/**`, core services under `PickleballGameTrackerCorePackage/Sources/Core/**`
@@ -270,8 +270,8 @@ All callback parameters are optional and default to `nil` in the view initialize
 - **Singles game serving**:
 
   - **Initial serve**: First tap on a team `TeamScoreCard` while `Game.gameState == .initial` sets that team as the server via `gameManager.setServer(to:in:)`. Subsequent taps/gestures on the serving card change that team's score via `gameManager.scorePoint(for:in:)`.
-  - **Scoring**: The serving player's card increments/decrements their own score during play. After scoring, the server remains the same; only server position flips per `Game.nextServer`.
-  - **Losing serve**: Either logging a service‑affecting fault from Global Actions or tapping the other player's score card while playing switches serve to the other player (no scoring on that tap). Haptics/logs fire on serve change.
+  - **Scoring**: The serving player's card increments/decrements their own score during play. **After scoring, the serve stays with the scoring player**; only server position flips per `Game.nextServer`. The score buttons only appear on the serving player's card.
+  - **Changing serve**: The serve is changed **only** by tapping on the top card (not the scoring buttons) of the non-serving player's side. This explicitly switches serve to that player without scoring. Service‑affecting faults logged from Global Actions also switch serve. Haptics/logs fire on serve change.
 
 - **Teams (doubles) serving**:
 

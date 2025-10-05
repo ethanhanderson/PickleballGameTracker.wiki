@@ -44,7 +44,7 @@
 
 ## Structure & Key Types
 
-- **Screens**: `Features/<Feature>/Screens/<Name>View.swift` (e.g., `GameHistoryView`)
+- **Screens**: `Features/<Feature>/Screens/<Name>View.swift` (e.g., `HistoryView`)
 - **Feature components**: `Features/<Feature>/Components/<Component>.swift`
 - **Shared components**: `UI/Components/<Component>.swift` (only if reused across features)
 - **State**: Use `@Observable` types co-located with the feature only for UI state orchestration; domain state lives in `SharedGameCore`
@@ -144,12 +144,12 @@ struct StatCard: View {
 
 ```swift
 #Preview("History") {
-  GameHistoryView()
+  HistoryView()
     .minimalPreview(environment: PreviewEnvironment.history())
 }
 
 #Preview("Empty State") {
-  GameHistoryView()
+  HistoryView()
     .minimalPreview(environment: PreviewEnvironment.emptyComponent())
 }
 ```

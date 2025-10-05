@@ -28,7 +28,7 @@
 
 ## UI & Interaction Model
 
-- Entry: `GameHistoryView`
+- Entry: `HistoryView`
 - Navigation: list → detail; separate Archive screen for archived games
 - Accessibility: Identifiers on rows and actions
 
@@ -108,7 +108,7 @@
 
 ## Structure & Key Types
 
-- **Primary types**: `GameHistoryView`, components (`GameHistoryContent`, `GameHistoryGroupedList`, `GameHistoryRow`, `GameHistorySummary`, `GameInsightsCard`), `CompletedGameDetailView`
+- **Primary types**: `HistoryView`, components (`HistoryGroupedList`, `CompletedGameCard`, `CompletedGameScoreDisplay`), `CompletedGameDetailView`
 - **File locations**: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/*`
 - **Initialization**: Uses `@Environment(\.modelContext)` and `@Query` for summaries; hydrates via `FetchDescriptor<Game>`
 

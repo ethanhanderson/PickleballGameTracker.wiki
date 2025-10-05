@@ -12,7 +12,7 @@
 
 - Purpose: Centralized runtime manager orchestrating live gameplay (creation, timer, scoring, serving) using strict Swift concurrency.
 - Scope: Game start configuration, lifecycle control, persistence integration, and observable UI state.
-- Outcome: Clear contract for starting games and coordinating `LiveView`/`ActiveGamePreviewBar`.
+- Outcome: Clear contract for starting games and coordinating `LiveView`/`LiveGameMiniPreview`.
 
 ## Responsibilities & Boundaries (System)
 
@@ -25,7 +25,7 @@
 - Interfaces and contracts
   - Consumes: `GameStartConfiguration` (see Data Model & Contracts)
   - Calls: `SwiftDataGameManager` for mutations/persistence
-  - Used by: `LiveView`, `ActiveGamePreviewBar`, watchOS active views
+- Used by: `LiveView`, `LiveGameMiniPreview`, watchOS active views
 
 ## UI & Interaction Model
 
@@ -113,7 +113,7 @@
 ## Acceptance Criteria
 
 - Manager accepts `gameType`, `teamSize`, and participants; rejects invalid combinations
-- `LiveView` and `ActiveGamePreviewBar` reflect configured type and participants
+- `LiveView` and `LiveGameMiniPreview` reflect configured type and participants
 - All mutations route through `SwiftDataGameManager`
 
 ## References

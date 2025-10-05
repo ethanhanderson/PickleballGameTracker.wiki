@@ -11,6 +11,7 @@
 ## Purpose
 
 - Persist player identities and preferences for team assembly and statistics
+- Support guest players for quick game setup without full profile creation
 
 ## Schema
 
@@ -20,6 +21,7 @@
 | name            | String           | yes      | nonempty    | Display name             | v0.3    |
 | notes           | String?          | no       | —           | Freeform notes           | v0.3    |
 | isArchived      | Bool             | yes      | —           | Archive visibility       | v0.3    |
+| isGuest         | Bool             | yes      | —           | Temporary player flag    | v1.1    |
 | avatarImageData | Data?            | no       | —           | Optional photo           | v0.3    |
 | iconSymbolName  | String?          | no       | SF Symbol   | Optional symbol fallback | v0.3    |
 | accentColor     | StoredRGBAColor? | no       | —           | Optional accent          | v0.3    |
@@ -61,6 +63,9 @@ let player = PlayerProfile(name: "Casey")
 ## Persistence & Lifecycle
 
 - CRUD via `PlayerTeamManager`; storage via `SwiftDataStorage`
+- Guest players created via `createGuestPlayer()` with `isGuest = true`
+- Guests persist permanently for game history but excluded from roster queries
+- Conversion to full player via `convertGuestToPlayer()` or IdentityEditorView
 
 ## Access Patterns & Performance
 
@@ -73,6 +78,7 @@ let player = PlayerProfile(name: "Casey")
 | v0.3    | Baseline fields   | N/A      | N/A      | None             |
 | v0.6    | Add accent color  | nil      | N/A      | None             |
 | v1.0    | Stabilized fields | N/A      | N/A      | None             |
+| v1.1    | Add isGuest flag  | false    | false    | None             |
 
 ### v0.3 Details
 
@@ -85,6 +91,14 @@ let player = PlayerProfile(name: "Casey")
 ### v1.0 Details
 
 - Changes: documentation consolidation
+
+### v1.1 Details
+
+- Changes: add `isGuest` field for guest player support
+- Guest players are created with minimal profile data for quick game setup
+- Guests are excluded from roster queries but appear in game history
+- Guests can be converted to full players via IdentityEditorView
+- Guest players always display with green color in all UI contexts (overrides accent color)
 
 ## References
 

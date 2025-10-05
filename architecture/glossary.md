@@ -68,7 +68,7 @@
 ### Features (selected entry points)
 
 - Active Game: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/Live/Screens/LiveView.swift` (iOS), `PickleballGameTrackerWatchPackage/Sources/GameTrackerWatchFeature/Features/ActiveGame/WatchActiveGameView.swift`
-- History: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/Screens/GameHistoryView.swift`
+- History: `PickleballGameTrackerPackage/Sources/GameTrackerFeature/Features/History/Screens/HistoryView.swift`
 - Completed Game: `features/completed-game-view.md`
 - Statistics: `features/statistics.md`
 - Author Profiles: `features/author-profiles.md`

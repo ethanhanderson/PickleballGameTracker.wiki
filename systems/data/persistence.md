@@ -16,9 +16,10 @@
 ## Container Configuration
 
 - Single `ModelContainer` created by Core: `SwiftDataContainer.shared.modelContainer`.
-- Schema includes: `Game`, `GameSummary`, `GameVariation`, `GameTypePreset`, `PlayerProfile`, `TeamProfile`, `GameEvent`.
+- Schema includes: `Game`, `GameSummary`, `GameVariation`, `GameTypePreset`, `PlayerProfile` (with `isGuest` flag), `TeamProfile`, `GameEvent`.
 - Store URL: Application Support directory per platform.
 - iOS file protection: `NSFileProtectionCompleteUntilFirstUserAuthentication` applied to the store directory and SQLite sidecars (`.sqlite`, `-wal`, `-shm`).
+- Guest players: Persist permanently for game history but excluded from roster queries via `isGuest = true` predicate.
 
 ## Preview & Test Containers
 
